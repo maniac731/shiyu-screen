@@ -14,11 +14,13 @@ export function validateOutput(raw) {
  if(!b || !Array.isArray(b.items) || b.items.length<1 || b.items.length>20) throw Error('invalid items');
  const items=b.items.map(r=>{
   if(!r || !plain(r.name,40,120)) throw Error('invalid name');
+  const action=r.action ?? 'add';
+  if(!['add','consume','clear','delete'].includes(action)) throw Error('invalid action');
   const quantity=r.quantity ?? null,unit=r.unit ?? null,expires_on=r.expires_on ?? null;
   if(quantity!==null && (typeof quantity!=='number' || !Number.isFinite(quantity) || quantity<=0 || quantity>999999.999 || Math.abs(quantity*1000-Math.round(quantity*1000))>0.00001)) throw Error('invalid quantity');
   if(unit!==null && !plain(unit,8,24)) throw Error('invalid unit');
   if(expires_on!==null && !validDate(expires_on)) throw Error('invalid date');
-  return {name:r.name,quantity,unit,expires_on};
+  return {action,name:r.name,quantity,unit,expires_on};
  });
  return {items,notice:'请逐条核对；未明确的数量、单位或日期留空，请补填数量和单位后确认。AI 可能理解错误。'};
 }

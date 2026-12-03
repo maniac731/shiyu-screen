@@ -9,7 +9,7 @@ test('bounded input and household',()=>{
  assert.throws(()=>validateInput({text:'鸡蛋',household_id:'x'}));
 });
 test('null and absent fields require confirmation',()=>{
- assert.deepEqual(validateOutput('{"items":[{"name":"鸡蛋"}]}').items,[{name:'鸡蛋',quantity:null,unit:null,expires_on:null}]);
+ assert.deepEqual(validateOutput('{"items":[{"name":"鸡蛋"}]}').items,[{action:'add',name:'鸡蛋',quantity:null,unit:null,expires_on:null}]);
 });
 test('strict quantities calendar UTF8 and response limits',()=>{
  assert.equal(validDate('2028-02-29'),true);assert.equal(validDate('2026-02-29'),false);
@@ -20,4 +20,9 @@ test('strict quantities calendar UTF8 and response limits',()=>{
 test('stream limit enforced without trusting content length',async()=>{
  await assert.rejects(()=>readBounded(new Response('abcdef'),5));
  assert.equal(await readBounded(new Response('鸡蛋'),6),'鸡蛋');
+});
+
+test('action allowlist, legacy add and nonwriting intents',()=>{
+ for(const action of ['add','consume','clear','delete']) assert.equal(validateOutput(JSON.stringify({items:[{name:'鸡蛋',action}]})).items[0].action,action);
+ assert.throws(()=>validateOutput(JSON.stringify({items:[{name:'鸡蛋',action:'set_remaining'}]})));
 });
