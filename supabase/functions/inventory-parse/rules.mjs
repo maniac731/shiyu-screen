@@ -15,7 +15,7 @@ export function validateOutput(raw) {
  const items=b.items.map(r=>{
   if(!r || !plain(r.name,40,120)) throw Error('invalid name');
   const action=r.action ?? 'add';
-  if(!['add','consume','clear','delete'].includes(action)) throw Error('invalid action');
+  if(!['add','consume','discard','clear','delete'].includes(action)) throw Error('invalid action');
   const quantity=r.quantity ?? null,unit=r.unit ?? null,expires_on=r.expires_on ?? null;
   if(quantity!==null && (typeof quantity!=='number' || !Number.isFinite(quantity) || quantity<=0 || quantity>999999.999 || Math.abs(quantity*1000-Math.round(quantity*1000))>0.00001)) throw Error('invalid quantity');
   if(unit!==null && !plain(unit,8,24)) throw Error('invalid unit');

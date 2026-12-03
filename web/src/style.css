@@ -65,3 +65,20 @@ body.signed-in{background:#f4f5ef}
 .inventory-row .entry-menu button{display:block;width:100%;margin:0;padding:10px 16px;min-height:44px;text-align:left;border:0;font-size:15px}
 .inventory-row .entry-menu button:last-child{color:#a33f35}
 @media(max-width:380px){.inventory-row{padding-left:14px}.inventory-row button.inventory-entry{gap:8px}.inventory-row .entry-copy strong{font-size:16px}.inventory-row .entry-amount strong{font-size:19px}}
+
+/* Net-change review uses the same compact ledger hierarchy as stock rows. */
+.net-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid #e5eadf}
+.net-copy,.net-result{display:flex;flex-direction:column;gap:4px;min-width:0}
+.net-copy>strong{font-size:17px;font-weight:650;overflow-wrap:anywhere}
+.net-result{text-align:right;flex-shrink:0;max-width:52%;font-variant-numeric:tabular-nums}
+.net-result>strong{font-size:18px;overflow-wrap:anywhere}
+.net-delete{font-size:12px;color:#a33f35}
+.intent-adjustments{margin-top:18px;border-top:1px solid #dce4dc;padding-top:10px}
+.intent-adjustments>summary{font-size:14px;color:#52685d;font-weight:500}
+.intent-row{border-bottom:1px solid #e5eadf;padding:8px 0}
+.intent-row>summary{font-size:15px;line-height:1.5;min-height:48px;font-weight:500}
+.intent-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:10px 0}
+.intent-field{min-width:0}.intent-field.full{grid-column:1/-1}
+.intent-field label{font-size:12px;font-weight:500;color:#52685d;margin-bottom:4px}
+.intent-field input,.intent-field select{width:100%;padding:8px 10px;min-height:44px}
+.intent-row .intent-remove{border:0;background:transparent;color:#a33f35;font-size:13px;padding:8px 0;margin:0}

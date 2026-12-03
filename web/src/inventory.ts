@@ -124,14 +124,16 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       await refresh(true); notice.textContent = '库存已保存，同名、同单位、同到期日的批次已累加。';
     });
   });
-  const bulk=node('details'), bulkText=node('textarea'), drafts=node('form'), preview=node('div'), planNotice=node('p');
+  const bulk=node('details'), bulkText=node('textarea'), drafts=node('details'), preview=node('div'), planNotice=node('p');
+  drafts.className='intent-adjustments';drafts.append(node('summary','修改识别结果'));
   planNotice.setAttribute('role','status');planNotice.setAttribute('aria-live','polite');
   bulkText.id='inventory-bulk-text'; bulkText.maxLength=2000; bulkText.rows=5;
   bulkText.placeholder='例如：买了6个鸡蛋；用了2个鸡蛋；牛奶喝完了；删除这批青菜';
   const bulkLabel=node('label','文字记账（最多2000字、20条）');bulkLabel.htmlFor=bulkText.id;
   type Draft = { row: HTMLElement; inputs: Record<string,HTMLInputElement>; action: HTMLSelectElement; choices: HTMLElement; selected: string[] };
-  let rows: Draft[]=[], stock: Item[]=[], changes: any[]=[], frozen: any[]=[], batchId='';
+  let rows: Draft[]=[], stock: Item[]=[], changes: any[]=[], frozen: any[]=[], batchId='', textDirty=false;
   const invalidate=()=>{if(uncertainBatch)return;changes=[];frozen=[];batchId='';preview.replaceChildren();planNotice.textContent='修改后请重新生成预览，再确认执行。';syncLedgerControls();};
+  bulkText.addEventListener('input',()=>{textDirty=true;invalidate();planNotice.textContent='原文已修改，请重新点击AI整理。';});
   const readIntents=(selectedRows:Draft[]=rows)=>selectedRows.map(d=>({action:d.action.value,name:d.inputs.name.value.trim(),
     quantity:d.inputs.quantity.value===''?null:Number(d.inputs.quantity.value),unit:d.inputs.unit.value.trim()||null,
     expires_on:d.inputs.expires_on.value||null}));
@@ -143,7 +145,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     const quantityLabel=d.row.querySelector<HTMLLabelElement>(`label[for="${d.inputs.quantity.id}"]`);
     if(quantityLabel)quantityLabel.hidden=destructive;
     if(!destructive)return;
-    d.choices.append(node('p','勾选要'+(d.action.value==='delete'?'永久删除':'清零保留')+'的批次；不勾选不执行。'));
+    d.choices.append(node('p','勾选要'+(d.action.value==='delete'?'永久删除':'清空删除')+'的批次；不勾选不执行。'));
     const matches=stock.filter(r=>r.name.trim().toLowerCase()===d.inputs.name.value.trim().toLowerCase() &&
       (!d.inputs.unit.value||r.unit===d.inputs.unit.value.trim()) && (!d.inputs.expires_on.value||r.expires_on===d.inputs.expires_on.value));
     if(!matches.length)d.choices.append(node('p','没有匹配批次，请核对名称、单位和日期。'));
@@ -163,35 +165,55 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     if(busy||uncertainBatch||!valid()||!bulkText.value.trim())return;
     void run(async()=>{
       notice.textContent='正在整理，请稍候…';
-      const {data,error}=await client.functions.invoke('inventory-parse',{body:{text:bulkText.value,household_id:household,protocol:'inventory-ledger-v1'}});
+      const {data,error}=await client.functions.invoke('inventory-parse',{body:{text:bulkText.value,household_id:household,protocol:'inventory-ledger-v2'}});
       if(!valid())return;
       if(error){
         let detail='整理失败，请稍后重试。';const response=(error as {context?:unknown}).context;
         if(response instanceof Response)try{const body=await response.json();if(typeof body.error==='string'&&body.error.length<200)detail=body.error;}catch{}
         if(valid())notice.textContent=detail+' 原文已保留。';return;
       }
-      if(data?.protocol!=='inventory-ledger-v1'||!Array.isArray(data.items)||!data.items.length||data.items.length>20){notice.textContent='整理接口版本不匹配或结果无效，请完成新版函数部署并刷新网页。';return;}
+      if(data?.protocol!=='inventory-ledger-v2'||!Array.isArray(data.items)||!data.items.length||data.items.length>20){notice.textContent='整理接口版本不匹配或结果无效，请完成新版函数部署并刷新网页。';return;}
       const snapshot=await fetchStock();if(!valid())return;stock=snapshot;
-      invalidate();drafts.replaceChildren();rows=[];
+      invalidate();drafts.replaceChildren(node('summary','修改识别结果'));drafts.open=false;rows=[];textDirty=false;
       for(const [i,item] of data.items.entries()){
-        const row=node('fieldset');row.append(node('legend',`操作 ${i+1}`));
+        const row=node('details');row.className='intent-row';const heading=node('summary');row.append(heading);
         const action=node('select');action.setAttribute('aria-label',`操作${i+1}类型`);
-        for(const [value,text] of [['add','新增'],['consume','扣减'],['clear','清零（保留记录）'],['delete','永久删除记录']]){const option=node('option',text);option.value=value;action.append(option);}
-        if(!['add','consume','clear','delete'].includes(item.action)){notice.textContent='存在无法识别的操作，请重新整理。';drafts.replaceChildren();rows=[];return;}
+        for(const [value,text] of [['add','新增'],['consume','吃掉 / 使用'],['discard','丢弃数量'],['clear','用完移除'],['delete','永久删除记录']]){const option=node('option',text);option.value=value;action.append(option);}
+        if(!['add','consume','discard','clear','delete'].includes(item.action)){notice.textContent='存在无法识别的操作，请重新整理。';drafts.replaceChildren(node('summary','修改识别结果'));rows=[];return;}
         action.value=item.action;row.append(action);
         const inputs=fields(row,`ledger-${i}`);inputs.name.value=item.name??'';inputs.quantity.value=item.quantity==null?'':String(item.quantity);inputs.unit.value=item.unit??'';inputs.expires_on.value=item.expires_on??'';
         const choices=node('div');row.append(choices);
         const draft:Draft={row,inputs,action,choices,selected:[]};rows.push(draft);
-        for(const input of Object.values(inputs))input.addEventListener('input',()=>{invalidate();renderChoices(draft);});
-        action.addEventListener('change',()=>{invalidate();renderChoices(draft);});renderChoices(draft);
-        row.append(button('仅处理此项',()=>{void generatePlan([draft]);}));
-        row.append(button('移除此操作',()=>{if(busy||uncertainBatch)return;invalidate();rows=rows.filter(r=>r!==draft);row.remove();}));drafts.append(row);
+        const describe=()=>{const titles:Record<string,string>={add:'新增',consume:'使用',discard:'丢弃',clear:'用完',delete:'删除'};heading.textContent=`${inputs.name.value||'未命名'} · ${titles[action.value]} ${inputs.quantity.value}${inputs.unit.value}`;};describe();
+        const formBody=node('div');formBody.className='intent-fields';
+        const typeField=node('div');typeField.className='intent-field full';typeField.append(node('label','操作'),action);formBody.append(typeField);
+        for(const [key,input] of Object.entries(inputs)){const label=row.querySelector(`label[for="${input.id}"]`);const field=node('div');field.className='intent-field'+(['name','expires_on'].includes(key)?' full':'');if(label)field.append(label);field.append(input);formBody.append(field);}
+        row.append(formBody);
+        for(const input of Object.values(inputs))input.addEventListener('input',()=>{invalidate();describe();renderChoices(draft);});
+        action.addEventListener('change',()=>{invalidate();describe();renderChoices(draft);});renderChoices(draft);
+        const remove=button('移除此条',()=>{if(busy||uncertainBatch)return;invalidate();rows=rows.filter(r=>r!==draft);row.remove();});remove.className='intent-remove';row.append(remove);drafts.append(row);
       }
-      notice.textContent='请核对操作类型；清零或删除需要勾选具体批次。点击生成预览后再确认。';
+      renderNet(snapshot);
+      notice.textContent=changes.length?'已汇总总体变动，请核对结果后应用更改。':planNotice.textContent;
     });
   });
+  function renderNet(snapshot:Item[],selectedRows:Draft[]=rows) {
+    try{changes=planInventory(readIntents(selectedRows),snapshot,Object.fromEntries(selectedRows.map((r,i)=>[i,r.selected])));}
+    catch(error){changes=[];preview.replaceChildren();const message=error instanceof Error?error.message:'请核对操作。';planNotice.textContent=message;drafts.open=true;for(const d of selectedRows)if(['clear','delete'].includes(d.action.value))(d.row as HTMLDetailsElement).open=true;return;}
+    preview.replaceChildren(node('h4',changes.length?`总体变动 · ${changes.length} 个批次`:'库存没有净变化'));
+    for(const c of changes){
+      const entry=node('article');entry.className='net-entry';const copy=node('div');copy.className='net-copy';copy.append(node('strong',c.name));
+      if(c.summary){const reason=node('span',c.summary);reason.className='entry-date';copy.append(reason);}
+      if(c.expires_on){const date=node('span',c.expires_on);date.className='entry-date';copy.append(date);}
+      const result=node('div');result.className='net-result';result.append(node('strong',`${c.before??0} → ${c.action==='delete'?0:c.after} ${c.unit}`));
+      const state=node('span',c.action==='delete'?'删除记录':c.action==='add'?'新增库存':'更新数量');state.className=c.action==='delete'?'net-delete':'entry-date';result.append(state);entry.append(copy,result);preview.append(entry);
+    }
+    planNotice.textContent=changes.length?'已合并同一食材的操作；核对总体结果后应用。':'买入与消耗抵消，无需写入库存。';
+    syncLedgerControls();
+  }
   async function generatePlan(selectedRows:Draft[]=rows) {
     if(busy||uncertainBatch||!valid())return;
+    if(textDirty){planNotice.textContent='原文已修改，请先重新点击AI整理。';return;}
     if(!selectedRows.length){planNotice.textContent='请先整理文字，生成要执行的操作。';return;}
     for(const d of selectedRows){
       const required=['clear','delete'].includes(d.action.value)?[d.inputs.name,d.inputs.unit,d.inputs.expires_on]:Object.values(d.inputs);
@@ -199,20 +221,14 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     }
     await run(async()=>{
       invalidate();const snapshot=await fetchStock();if(!valid())return;
-      try{changes=planInventory(readIntents(selectedRows),snapshot,Object.fromEntries(selectedRows.map((r,i)=>[i,r.selected])));}
-      catch(error){const message=error instanceof Error?error.message:'请核对操作。';notice.textContent=message;planNotice.textContent=message;planNotice.scrollIntoView({block:'nearest'});return;}
-      preview.replaceChildren(node('h4','即将执行的变更'));
-      for(const c of changes){const name=({add:'新增',consume:'扣减',clear:'清零保留',delete:'永久删除'} as Record<string,string>)[c.action];
-        preview.append(node('p',`${name} · ${c.name} · ${c.expires_on??'未填日期'}：${c.before??0} ${c.unit} → ${c.action==='delete'?'删除记录':`${c.after} ${c.unit}`}`));}
-      planNotice.textContent='预览已生成，请核对后点击下方确认按钮。尚未写入库存。';
-      notice.textContent='请核对每批前后数量；尚未写入库存。';preview.scrollIntoView({block:'nearest'});
+      renderNet(snapshot,selectedRows);
     });
   }
-  const showPlan=button('生成全部变更预览',()=>{void generatePlan();});
-  const save=button('确认执行以上变更',()=>{
+  const showPlan=button('重新计算总体变动',()=>{void generatePlan();});
+  const save=button('应用更改',()=>{
     if(busy||!valid()||(!uncertainBatch&&!changes.length))return;
     void run(async()=>{
-      if(!uncertainBatch){frozen=JSON.parse(JSON.stringify(changes));batchId=crypto.randomUUID();}
+      if(!uncertainBatch){frozen=changes.map(({summary,...change})=>JSON.parse(JSON.stringify(change)));batchId=crypto.randomUUID();}
       uncertainBatch=true;
       const {error}=await client.rpc('inventory_apply_changes',{p_household:household,p_request:batchId,p_changes:frozen});
       if(!valid())return;
@@ -221,13 +237,13 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
         if(uncertainBatch){notice.textContent='保存结果未知，清单已锁定。点击确认重试同一笔请求；请勿刷新或换厨房重新记账。';return;}
         invalidate();throw error;
       }
-      uncertainBatch=false;invalidate();drafts.replaceChildren();rows=[];bulkText.value='';await refresh(true);notice.textContent='记账已完成，库存已更新。';
+      uncertainBatch=false;invalidate();drafts.replaceChildren(node('summary','修改识别结果'));rows=[];bulkText.value='';await refresh(true);notice.textContent='记账已完成，库存已更新。';
     });
   });save.setAttribute('data-batch-retry','');
   syncLedgerControls=()=>{save.disabled=busy||(!changes.length&&!uncertainBatch);};
   syncLedgerControls();
-  planNotice.textContent='先生成预览，核对后确认执行。也可以在单项中点击“仅处理此项”。';
-  bulk.className='entry-sheet';bulk.append(node('summary','文字记账 · 买入、消耗、清空'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,drafts,showPlan,planNotice,preview,save);
+  planNotice.textContent='先生成预览，核对后确认执行。同一食材会合并为最终变动。';
+  bulk.className='entry-sheet';bulk.append(node('summary','文字记账 · 买入、消耗、清空'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,planNotice,preview,save,drafts,showPlan);
   const manual=node('details');manual.className='entry-sheet';manual.append(node('summary','单条添加'),add);
   const toolbar=node('div');toolbar.className='inventory-toolbar';toolbar.append(button('文字记账',()=>{bulk.open=true;bulk.scrollIntoView({block:'start'});}),button('添加食材',()=>{manual.open=true;manual.scrollIntoView({block:'start'});}),button('刷新库存',()=>{if(!busy)void refresh();}));
   host.append(node('h3','厨房库存'),notice,toolbar,list,editor,bulk,manual);

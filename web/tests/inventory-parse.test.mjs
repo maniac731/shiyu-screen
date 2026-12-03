@@ -23,6 +23,11 @@ test('stream limit enforced without trusting content length',async()=>{
 });
 
 test('action allowlist, legacy add and nonwriting intents',()=>{
- for(const action of ['add','consume','clear','delete']) assert.equal(validateOutput(JSON.stringify({items:[{name:'鸡蛋',action}]})).items[0].action,action);
+ for(const action of ['add','consume','discard','clear','delete']) assert.equal(validateOutput(JSON.stringify({items:[{name:'鸡蛋',action}]})).items[0].action,action);
  assert.throws(()=>validateOutput(JSON.stringify({items:[{name:'鸡蛋',action:'set_remaining'}]})));
+});
+
+test('explicit discarded quantities survive validation in original order',()=>{
+ const items=[{action:'consume',name:'芒果',quantity:1,unit:'个'},{action:'discard',name:'芒果',quantity:1,unit:'个'}];
+ assert.deepEqual(validateOutput(JSON.stringify({items})).items.map(({action,quantity})=>[action,quantity]),[['consume',1],['discard',1]]);
 });
