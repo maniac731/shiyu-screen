@@ -20,6 +20,7 @@ function errorText(error: unknown) {
 }
 export function mountInventory(host: HTMLElement, client: SupabaseClient, household: string, current: () => boolean) {
   let alive = true, busy = false, sequence = 0;
+  let uncertainBatch = false;
   let requestPayload = '', requestId = '';
   const valid = () => alive && current();
   const notice = node('p'); notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
@@ -54,11 +55,12 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
   async function run(task: () => Promise<void>) {
     if (!valid() || busy) return;
     busy = true; notice.textContent = '正在保存…';
-    host.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.disabled = true);
-    try { await task(); } catch (error) { if (valid()) notice.textContent = errorText(error); }
-    finally { busy = false; if (valid()) host.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.disabled = false); }
+    host.querySelectorAll<HTMLInputElement>('button,input,textarea').forEach(b => b.disabled = true);
+    try { await task(); } catch (error) { if (valid()) notice.textContent = uncertainBatch ? '保存结果尚未确认。请重试同一笔请求；请勿刷新或换厨房再次录入。' : errorText(error); }
+    finally { busy = false; if (valid()) host.querySelectorAll<HTMLInputElement>('button,input,textarea').forEach(b => b.disabled = uncertainBatch && !b.hasAttribute('data-batch-retry')); }
   }
   async function refresh() {
+    if (uncertainBatch) return;
     const turn = ++sequence;
     const { data, error } = await client.from('inventory_items').select('id,name,quantity,unit,version,expires_on').eq('household_id', household).order('expires_on', { nullsFirst: false }).order('name_key');
     if (!valid() || turn !== sequence) return;
@@ -80,7 +82,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     }
   }
   function edit(item: Item) {
-    if (!valid() || busy || (editor.childElementCount && !confirm('切换编辑会放弃未保存的输入，继续吗？'))) return;
+    if (!valid() || busy || uncertainBatch || (editor.childElementCount && !confirm('切换编辑会放弃未保存的输入，继续吗？'))) return;
     editor.replaceChildren(node('h4', `编辑「${item.name}」`));
     const form = node('form'), inputs = fields(form, 'inventory-edit', item);
     form.append(node('p', '这里填写当前批次数量。更改单位不会自动换算，请同时核对数量。'));
@@ -112,8 +114,67 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       await refresh(); notice.textContent = '库存已保存，同名、同单位、同到期日的批次已累加。';
     });
   });
+  const bulk = node('section'), bulkText = node('textarea'), drafts = node('form');
+  bulkText.id = 'inventory-bulk-text'; bulkText.maxLength = 2000; bulkText.rows = 5;
+  bulkText.placeholder = '例如：鸡蛋 6 个，牛奶 2 盒，下周一到期';
+  const bulkLabel = node('label', '批量添加食材（最多 2000 字、20 条）'); bulkLabel.htmlFor = bulkText.id;
+  let draftRows: Record<string, HTMLInputElement>[] = [], batchId = '', batchSignature = '';
+  let parseTurn = 0;
+  const parse = button('AI 整理成清单', () => {
+    if (busy || !valid() || !bulkText.value.trim()) return;
+    const text = bulkText.value, turn = ++parseTurn;
+    void run(async () => {
+      notice.textContent = '正在整理，请稍候…';
+      const { data, error } = await client.functions.invoke('inventory-parse', { body: { text, household_id: household } });
+      if (!valid() || turn !== parseTurn) return;
+      if (error || !data?.items?.length) {
+        let detail = '';
+        const response = (error as { context?: unknown } | null)?.context;
+        if (response instanceof Response) {
+          try { const body = await response.json(); if (typeof body.error === 'string' && body.error.length < 200) detail = body.error; } catch { /* no safe error detail */ }
+        }
+        if (!valid() || turn !== parseTurn) return;
+        notice.textContent = detail ? `${detail} 原文已保留。` : '整理失败，原文已保留。请确认服务已配置、缩短输入或稍后重试。'; return;
+      }
+      drafts.replaceChildren(); draftRows = []; batchId = ''; batchSignature = '';
+      for (const [i, item] of data.items.entries()) {
+        const row = node('fieldset'); row.append(node('legend', `食材 ${i + 1}`));
+        const inputs = fields(row, `inventory-bulk-${i}`);
+        inputs.name.value = item.name ?? ''; inputs.quantity.value = item.quantity == null ? '' : String(item.quantity);
+        inputs.unit.value = item.unit ?? ''; inputs.expires_on.value = item.expires_on ?? '';
+        draftRows.push(inputs);
+        row.append(button('删除这条', () => { if (busy) return; draftRows = draftRows.filter(r => r !== inputs); row.remove(); }));
+        drafts.append(row);
+      }
+      const save = node('button', '确认整批新增／累加'); save.type = 'submit'; save.setAttribute('data-batch-retry',''); drafts.append(save);
+      notice.textContent = '请逐条核对 AI 清单；数量和单位留空时需补填，到期日期可留空。核对后点击确认才会保存。';
+    });
+  });
+  drafts.addEventListener('submit', event => {
+    event.preventDefault(); if (busy || !drafts.reportValidity()) return;
+    void run(async () => {
+      if (!draftRows.length || draftRows.length > 20) throw { code: '22023' };
+      const items = draftRows.map(inputs => { const p = payload(inputs); if (p.p_quantity <= 0) throw { code: '22023' }; return {name:p.p_name,quantity:p.p_quantity,unit:p.p_unit,expires_on:p.p_expires_on}; });
+      const signature = JSON.stringify(items);
+      if (!batchId || signature !== batchSignature) { batchId = crypto.randomUUID(); batchSignature = signature; }
+      uncertainBatch = true;
+      const { error } = await client.rpc('inventory_add_batch', {p_household:household,p_request:batchId,p_items:items});
+      if (error) {
+        // HTTP/network errors may mean the committed result was lost. Freeze this exact payload until resolved.
+        uncertainBatch = !['22023','42501','P1001','P1002','P1003','23505','PGRST202','42P01'].includes(error.code ?? '');
+        if (uncertainBatch) { notice.textContent = '保存结果尚未确认，清单已锁定。请点击确认按钮重试同一笔请求；请勿刷新或换厨房后再次录入，以免重复。'; return; }
+        throw error;
+      }
+      uncertainBatch = false;
+      if (!valid()) return;
+      drafts.replaceChildren(); draftRows = []; bulkText.value = ''; batchId = ''; batchSignature = '';
+      await refresh(); notice.textContent = '整批库存已保存；同名、同单位、同到期日的批次已累加。';
+    });
+  });
+  bulk.append(node('h4', '批量文字录入'), bulkLabel, bulkText,
+    node('p', '点击整理会将以上文字发送给 DeepSeek。请只填写食材信息；AI 结果需你核对确认，每分钟最多 3 次、每天 30 次。'), parse, drafts);
   host.append(node('h3', '厨房库存'), node('p', '同名、同单位、同到期日合并；不同日期分批，无日期也单独合并。最多 100 条批次。屏幕联网后会定期同步。'),
-    notice, add, button('刷新库存', () => { if (!busy) void refresh(); }), editor, list);
+    notice, bulk, node('h4', '单条添加'), add, button('刷新库存', () => { if (!busy) void refresh(); }), editor, list);
   void refresh();
   const timer = setInterval(() => { if (valid() && !busy && !document.hidden) void refresh(); }, 30000);
   return () => { alive = false; sequence++; clearInterval(timer); };

@@ -5,3 +5,5 @@ project_id = "shiyu-screen"
 verify_jwt = false
 [functions.device-owner]
 verify_jwt = false
+[functions.inventory-parse]
+verify_jwt = false
