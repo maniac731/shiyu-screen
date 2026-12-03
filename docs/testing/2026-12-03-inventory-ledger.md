@@ -42,3 +42,9 @@ implemented完成。网页最终TypeScript/Vite构建通过，产物index-DpZ5uv
 独立QA已确认主芒果路径与现有SQL兼容、同批保留原快照；提出满库存先新增可能失败的边界，根已修复并补回归。该QA后续因额度中断，未完成全部UI复核；主Agent继续检查并完成上述DOM与最终测试。不标为完整独立QA通过。
 
 未更新线上v2函数及网页，真实模型/手机验收待用户。部署需先用supabase/deploy/inventory-parse.ts更新现有inventory-parse，Verify JWT保持关闭，再推送网页；无需SQL或烧录。
+
+## 唯一批次用完/删除免勾选
+
+用户芒果通过、土豆显示要求手动勾选。原规则要求所有clear/delete主动选批，导致唯一批次多余确认。调整为新鲜快照仅一个匹配批次时自动生成净变动；多个匹配仍要求选择，不自动全删。最终应用按钮保留。
+
+24项Node测试和网页构建通过，补土豆3个无日期/无数量单位clear与delete生成delete、before3/version4，多批仍拒绝自动选。实际DOM模拟单土豆clear自动一条3→0，无需checkbox，编辑折叠，确认前无RPC，应用后仅一次删除；合成数据，不改真实厨房。无需重部署Edge或SQL。

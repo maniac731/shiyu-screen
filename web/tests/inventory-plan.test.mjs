@@ -75,3 +75,12 @@ test('full inventory replacement applies net deletions before insertions',()=>{
  assert.equal(changes[0].action,'delete');assert.equal(changes[1].action,'add');
  assert.throws(()=>planInventory([{action:'add',name:'新食材',quantity:1,unit:'个'}],full));
 });
+
+test('single-batch clear/delete resolves without redundant selection; multiple batches still require choice',()=>{
+ const potato={id:'potato',name:'土豆',quantity:3,unit:'个',expires_on:null,version:4};
+ for(const action of ['clear','delete']){
+  const result=planInventory([{action,name:'土豆',quantity:null,unit:null}], [potato]);
+  assert.equal(result.length,1);assert.equal(result[0].action,'delete');assert.equal(result[0].before,3);assert.equal(result[0].after,null);assert.equal(result[0].version,4);
+  assert.throws(()=>planInventory([{action,name:'土豆'}],[potato,{...potato,id:'other',expires_on:'2026-12-31'}]));
+ }
+});

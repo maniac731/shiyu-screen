@@ -23,7 +23,8 @@ export function planInventory(intents, snapshot, selections = {}) {
   if(intent.expires_on)candidates=candidates.filter(r=>r.expires_on===intent.expires_on);
   if(!candidates.length) throw Error(`${name}没有这个到期日的批次。`);
   if(action==='clear'||action==='delete') {
-   const selected=selections[index];
+   const requested=selections[index];
+   const selected=(!requested?.length&&candidates.length===1)?[candidates[0].id]:requested;
    if(!Array.isArray(selected)||!selected.length) throw Error(`请明确勾选「${name}」要清空或删除的批次。`);
    if(selected.some(id=>!candidates.some(r=>r.id===id))) throw Error('选择的批次已变化，请重新预览。');
    for(const row of candidates.filter(r=>selected.includes(r.id))){row.reasons.push(action==='clear'?'用完 / 清空':'删除');row.amount=0;row.explicitDelete=action==='delete';row.touched=true;}

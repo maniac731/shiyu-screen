@@ -145,9 +145,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     const quantityLabel=d.row.querySelector<HTMLLabelElement>(`label[for="${d.inputs.quantity.id}"]`);
     if(quantityLabel)quantityLabel.hidden=destructive;
     if(!destructive)return;
-    d.choices.append(node('p','勾选要'+(d.action.value==='delete'?'永久删除':'清空删除')+'的批次；不勾选不执行。'));
     const matches=stock.filter(r=>r.name.trim().toLowerCase()===d.inputs.name.value.trim().toLowerCase() &&
       (!d.inputs.unit.value||r.unit===d.inputs.unit.value.trim()) && (!d.inputs.expires_on.value||r.expires_on===d.inputs.expires_on.value));
+    if(matches.length===1){d.choices.append(node('p','已匹配唯一批次，确认总体变动后执行。'));return;}
+    d.choices.append(node('p','勾选要'+(d.action.value==='delete'?'永久删除':'清空删除')+'的批次；不勾选不执行。'));
     if(!matches.length)d.choices.append(node('p','没有匹配批次，请核对名称、单位和日期。'));
     for(const item of matches){
       const label=node('label'),check=node('input');check.type='checkbox';
