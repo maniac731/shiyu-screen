@@ -22,6 +22,7 @@ function errorText(error: unknown) {
 export function mountInventory(host: HTMLElement, client: SupabaseClient, household: string, current: () => boolean) {
   let alive = true, busy = false, sequence = 0;
   let uncertainBatch = false;
+  let syncLedgerControls = () => {};
   let requestPayload = '', requestId = '';
   const valid = () => alive && current();
   const notice = node('p'); notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
@@ -58,7 +59,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     busy = true; notice.textContent = '正在保存…';
     host.querySelectorAll<HTMLInputElement>('button,input,textarea,select').forEach(b => b.disabled = true);
     try { await task(); } catch (error) { if (valid()) notice.textContent = uncertainBatch ? '保存结果尚未确认。请重试同一笔请求；请勿刷新或换厨房再次录入。' : errorText(error); }
-    finally { busy = false; if (valid()) host.querySelectorAll<HTMLInputElement>('button,input,textarea,select').forEach(b => b.disabled = uncertainBatch && !b.hasAttribute('data-batch-retry')); }
+    finally { busy = false; if (valid()) host.querySelectorAll<HTMLInputElement>('button,input,textarea,select').forEach(b => b.disabled = uncertainBatch && !b.hasAttribute('data-batch-retry')); syncLedgerControls(); }
   }
   async function refresh(allowBusy = false) {
     if (uncertainBatch) return;
@@ -115,20 +116,24 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       await refresh(true); notice.textContent = '库存已保存，同名、同单位、同到期日的批次已累加。';
     });
   });
-  const bulk=node('section'), bulkText=node('textarea'), drafts=node('form'), preview=node('div');
+  const bulk=node('section'), bulkText=node('textarea'), drafts=node('form'), preview=node('div'), planNotice=node('p');
+  planNotice.setAttribute('role','status');planNotice.setAttribute('aria-live','polite');
   bulkText.id='inventory-bulk-text'; bulkText.maxLength=2000; bulkText.rows=5;
   bulkText.placeholder='例如：买了6个鸡蛋；用了2个鸡蛋；牛奶喝完了；删除这批青菜';
   const bulkLabel=node('label','文字记账（最多2000字、20条）');bulkLabel.htmlFor=bulkText.id;
   type Draft = { row: HTMLElement; inputs: Record<string,HTMLInputElement>; action: HTMLSelectElement; choices: HTMLElement; selected: string[] };
   let rows: Draft[]=[], stock: Item[]=[], changes: any[]=[], frozen: any[]=[], batchId='';
-  const invalidate=()=>{if(uncertainBatch)return;changes=[];frozen=[];batchId='';preview.replaceChildren();};
-  const readIntents=()=>rows.map(d=>({action:d.action.value,name:d.inputs.name.value.trim(),
+  const invalidate=()=>{if(uncertainBatch)return;changes=[];frozen=[];batchId='';preview.replaceChildren();planNotice.textContent='修改后请重新生成预览，再确认执行。';syncLedgerControls();};
+  const readIntents=(selectedRows:Draft[]=rows)=>selectedRows.map(d=>({action:d.action.value,name:d.inputs.name.value.trim(),
     quantity:d.inputs.quantity.value===''?null:Number(d.inputs.quantity.value),unit:d.inputs.unit.value.trim()||null,
     expires_on:d.inputs.expires_on.value||null}));
   function renderChoices(d: Draft) {
     d.choices.replaceChildren();d.selected=[];
     const destructive=['clear','delete'].includes(d.action.value);
     d.inputs.quantity.required=!destructive; d.inputs.unit.required=!destructive;
+    d.inputs.quantity.hidden=destructive;
+    const quantityLabel=d.row.querySelector<HTMLLabelElement>(`label[for="${d.inputs.quantity.id}"]`);
+    if(quantityLabel)quantityLabel.hidden=destructive;
     if(!destructive)return;
     d.choices.append(node('p','勾选要'+(d.action.value==='delete'?'永久删除':'清零保留')+'的批次；不勾选不执行。'));
     const matches=stock.filter(r=>r.name.trim().toLowerCase()===d.inputs.name.value.trim().toLowerCase() &&
@@ -171,22 +176,31 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
         const draft:Draft={row,inputs,action,choices,selected:[]};rows.push(draft);
         for(const input of Object.values(inputs))input.addEventListener('input',()=>{invalidate();renderChoices(draft);});
         action.addEventListener('change',()=>{invalidate();renderChoices(draft);});renderChoices(draft);
+        row.append(button('仅处理此项',()=>{void generatePlan([draft]);}));
         row.append(button('移除此操作',()=>{if(busy||uncertainBatch)return;invalidate();rows=rows.filter(r=>r!==draft);row.remove();}));drafts.append(row);
       }
       notice.textContent='请核对操作类型；清零或删除需要勾选具体批次。点击生成预览后再确认。';
     });
   });
-  const showPlan=button('生成变更预览',()=>{
-    if(busy||uncertainBatch||!valid()||!drafts.reportValidity())return;
-    void run(async()=>{
+  async function generatePlan(selectedRows:Draft[]=rows) {
+    if(busy||uncertainBatch||!valid())return;
+    if(!selectedRows.length){planNotice.textContent='请先整理文字，生成要执行的操作。';return;}
+    for(const d of selectedRows){
+      const required=['clear','delete'].includes(d.action.value)?[d.inputs.name,d.inputs.unit,d.inputs.expires_on]:Object.values(d.inputs);
+      if(required.some(input=>!input.reportValidity())){planNotice.textContent='请补齐当前操作的必填信息。';return;}
+    }
+    await run(async()=>{
       invalidate();const snapshot=await fetchStock();if(!valid())return;
-      try{changes=planInventory(readIntents(),snapshot,Object.fromEntries(rows.map((r,i)=>[i,r.selected])));}catch(error){notice.textContent=error instanceof Error?error.message:'请核对操作。';return;}
+      try{changes=planInventory(readIntents(selectedRows),snapshot,Object.fromEntries(selectedRows.map((r,i)=>[i,r.selected])));}
+      catch(error){const message=error instanceof Error?error.message:'请核对操作。';notice.textContent=message;planNotice.textContent=message;planNotice.scrollIntoView({block:'nearest'});return;}
       preview.replaceChildren(node('h4','即将执行的变更'));
       for(const c of changes){const name=({add:'新增',consume:'扣减',clear:'清零保留',delete:'永久删除'} as Record<string,string>)[c.action];
         preview.append(node('p',`${name} · ${c.name} · ${c.expires_on??'未填日期'}：${c.before??0} ${c.unit} → ${c.action==='delete'?'删除记录':`${c.after} ${c.unit}`}`));}
-      preview.append(save);notice.textContent='请核对每批前后数量；尚未写入库存。';
+      planNotice.textContent='预览已生成，请核对后点击下方确认按钮。尚未写入库存。';
+      notice.textContent='请核对每批前后数量；尚未写入库存。';preview.scrollIntoView({block:'nearest'});
     });
-  });
+  }
+  const showPlan=button('生成全部变更预览',()=>{void generatePlan();});
   const save=button('确认执行以上变更',()=>{
     if(busy||!valid()||(!uncertainBatch&&!changes.length))return;
     void run(async()=>{
@@ -202,7 +216,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       uncertainBatch=false;invalidate();drafts.replaceChildren();rows=[];bulkText.value='';await refresh(true);notice.textContent='记账已完成，库存已更新。';
     });
   });save.setAttribute('data-batch-retry','');
-  bulk.append(node('h4','文字记账'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,drafts,showPlan,preview);
+  syncLedgerControls=()=>{save.disabled=busy||(!changes.length&&!uncertainBatch);};
+  syncLedgerControls();
+  planNotice.textContent='先生成预览，核对后确认执行。也可以在单项中点击“仅处理此项”。';
+  bulk.append(node('h4','文字记账'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,drafts,showPlan,planNotice,preview,save);
   host.append(node('h3', '厨房库存'), node('p', '同名、同单位、同到期日合并；不同日期分批，无日期也单独合并。最多 100 条批次。屏幕联网后会定期同步。'),
     notice, bulk, node('h4', '单条添加'), add, button('刷新库存', () => { if (!busy) void refresh(); }), editor, list);
   void refresh();
