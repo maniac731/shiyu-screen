@@ -58,6 +58,7 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
   let sentEmail = '';
   let disposePhotos: (() => void) | undefined;
   let disposeInventory: (() => void) | undefined;
+  let disposeNavigation: (() => void) | undefined;
 
   async function run(button: HTMLButtonElement, task: () => Promise<void>) {
     if (busy) return;
@@ -66,6 +67,10 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     finally { busy = false; button.disabled = false; button.removeAttribute('aria-busy'); }
   }
   function login() {
+    disposeNavigation?.();disposeNavigation=undefined;
+    document.body.classList.remove('signed-in');
+    masthead.querySelector('h1')!.textContent='把厨房留给生活';
+    masthead.querySelector('.brand')!.textContent='食愈';
     content.replaceChildren(el('h2', pendingInvite ? '登录后加入家人的厨房' : '欢迎回到食愈'));
     const form = el('form');
     const email = field(form, 'email', '邮箱', 'email'); email.autocomplete = 'email'; email.value = sentEmail;
@@ -92,6 +97,7 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     content.append(el('p', '首次验证邮箱会自动建立账号。无需设置密码。', 'muted'));
   }
   async function dashboard() {
+    disposeNavigation?.();disposeNavigation=undefined;
     disposePhotos?.(); disposePhotos = undefined;
     disposeInventory?.(); disposeInventory = undefined;
     const currentGeneration = ++generation;
@@ -151,10 +157,41 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
         if (createError) throw createError; message('厨房已创建。'); await dashboard();
       })); form.append(create); form.addEventListener('submit', event => { event.preventDefault(); create.click(); }); setup.append(form); return;
     }
-    const inventory = el('section'); content.append(inventory);
+    document.body.classList.add('signed-in');
+    masthead.querySelector('.brand')!.textContent=`食愈 · ${kitchen.name}`;
+    const account=el('section','','tab-panel account-panel');
+    account.append(...Array.from(content.childNodes));
+    const inventory=el('section','','tab-panel inventory-panel');
+    const photos=el('section','','tab-panel photos-panel');
+    content.append(inventory,photos,account);
+    const panels={inventory,photos,account};
+    const names={inventory:'库存',photos:'照片',account:'账号设置'};
+    type Tab=keyof typeof panels;
+    const nav=el('nav','','bottom-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','主要功能');
+    const buttons={} as Record<Tab,HTMLButtonElement>;
+    const icons={inventory:'M4 7h16v14H4z M3 3h18v4H3z M9 11h6',photos:'M3 3h18v18H3z M3 16l6-6 5 5 3-3 4 4 M16 7h.01',account:'M20 21a8 8 0 0 0-16 0 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'};
+    const scrollPositions:Record<Tab,number>={inventory:0,photos:0,account:0};let active:Tab='inventory';
+    const changeTab=(tab:Tab,push=false)=>{
+      scrollPositions[active]=window.scrollY;
+      active=tab;
+      for(const name of Object.keys(panels) as Tab[]){panels[name].hidden=name!==tab;buttons[name].setAttribute('aria-selected',String(name===tab));buttons[name].tabIndex=name===tab?0:-1;}
+      masthead.querySelector('h1')!.textContent=names[tab];
+      if(push){const target=new URL(location.href);target.searchParams.set('tab',tab);history.pushState(null,'',target);}
+      window.scrollTo(0,scrollPositions[tab]);
+    };
+    for(const name of Object.keys(panels) as Tab[]){
+      panels[name].id=`page-${name}`;panels[name].setAttribute('role','tabpanel');panels[name].setAttribute('aria-labelledby',`tab-${name}`);
+      const button=action(names[name],()=>changeTab(name,true));button.id=`tab-${name}`;button.setAttribute('role','tab');button.setAttribute('aria-controls',panels[name].id);
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icons[name]);svg.append(path);button.prepend(svg);buttons[name]=button;nav.append(button);
+      button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const order=Object.keys(panels) as Tab[];const i=order.indexOf(name);const next=event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3;changeTab(order[next],true);buttons[order[next]].focus();});
+    }
+    app.append(nav);
+    const restore=()=>{let requested=new URLSearchParams(location.search).get('tab');try{if(!requested&&sessionStorage.getItem('shiyu.pending-device-bind'))requested='account';}catch{/* optional storage */}changeTab(requested==='photos'||requested==='account'?requested:'inventory');};
+    restore();window.addEventListener('popstate',restore);
+    disposeNavigation=()=>{nav.remove();window.removeEventListener('popstate',restore);};
     disposeInventory = mountInventory(inventory, client, kitchen.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
-    const photos = el('section'); content.append(photos);
     disposePhotos = mountPhotos(photos, client, kitchen.id, currentSession.user.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
 
@@ -168,17 +205,17 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
         const box = el('div', '', 'invite'); box.append(el('p', '邀请一次有效、24 小时过期，请只分享给预期成员。'));
         const label = el('label', '邀请链接'); const share = el('textarea'); share.id = 'share-link'; label.htmlFor = share.id;
         share.readOnly = true; share.value = shareUrl; share.rows = 3; share.addEventListener('focus', () => share.select());
-        box.append(label, share); content.append(box); inviteButton.disabled = true;
+        box.append(label, share); account.append(box); inviteButton.disabled = true;
         message(copied ? '邀请链接已复制。' : '请选中下方链接并复制。');
-      })); content.append(inviteButton);
+      })); account.append(inviteButton);
     }
-    const devices = el('section'); content.append(devices);
+    const devices = el('section'); account.append(devices);
     mountDevices(devices, client, kitchen.owner_id === currentSession.user.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
     const { data: members, error: memberError } = await client.from('household_members').select('user_id,joined_at').order('joined_at');
     if (generation !== currentGeneration) return;
     if (memberError) { message(readableError(memberError)); return; }
-    content.append(el('h3', '厨房成员'));
+    account.append(el('h3', '厨房成员'));
     const list = el('ul');
     for (const member of members ?? []) {
       const row = el('li');
@@ -193,7 +230,7 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
         }, true); row.append(remove);
       }
       list.append(row);
-    } content.append(list);
+    } account.append(list);
   }
   client.auth.onAuthStateChange((_event, next) => {
     // Defer async DB calls until Supabase finishes its auth callback lock.

@@ -116,7 +116,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       await refresh(true); notice.textContent = '库存已保存，同名、同单位、同到期日的批次已累加。';
     });
   });
-  const bulk=node('section'), bulkText=node('textarea'), drafts=node('form'), preview=node('div'), planNotice=node('p');
+  const bulk=node('details'), bulkText=node('textarea'), drafts=node('form'), preview=node('div'), planNotice=node('p');
   planNotice.setAttribute('role','status');planNotice.setAttribute('aria-live','polite');
   bulkText.id='inventory-bulk-text'; bulkText.maxLength=2000; bulkText.rows=5;
   bulkText.placeholder='例如：买了6个鸡蛋；用了2个鸡蛋；牛奶喝完了；删除这批青菜';
@@ -219,9 +219,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
   syncLedgerControls=()=>{save.disabled=busy||(!changes.length&&!uncertainBatch);};
   syncLedgerControls();
   planNotice.textContent='先生成预览，核对后确认执行。也可以在单项中点击“仅处理此项”。';
-  bulk.append(node('h4','文字记账'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,drafts,showPlan,planNotice,preview,save);
-  host.append(node('h3', '厨房库存'), node('p', '同名、同单位、同到期日合并；不同日期分批，无日期也单独合并。最多 100 条批次。屏幕联网后会定期同步。'),
-    notice, bulk, node('h4', '单条添加'), add, button('刷新库存', () => { if (!busy) void refresh(); }), editor, list);
+  bulk.className='entry-sheet';bulk.append(node('summary','文字记账 · 买入、消耗、清空'),bulkLabel,bulkText,node('p','点击整理会把输入文字发送给DeepSeek，不发送历史库存。支持新增、扣减、清零和删除；核对预览并确认后才执行。每分钟最多3次、每天30次。'),parse,drafts,showPlan,planNotice,preview,save);
+  const manual=node('details');manual.className='entry-sheet';manual.append(node('summary','单条添加'),add);
+  const toolbar=node('div');toolbar.className='inventory-toolbar';toolbar.append(button('文字记账',()=>{bulk.open=true;bulk.scrollIntoView({block:'start'});}),button('添加食材',()=>{manual.open=true;manual.scrollIntoView({block:'start'});}),button('刷新库存',()=>{if(!busy)void refresh();}));
+  host.append(node('h3','厨房库存'),notice,toolbar,list,editor,bulk,manual);
   void refresh();
   const timer = setInterval(() => { if (valid() && !busy && !document.hidden) void refresh(); }, 30000);
   return () => { alive = false; sequence++; clearInterval(timer); };
