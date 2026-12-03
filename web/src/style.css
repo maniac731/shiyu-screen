@@ -82,3 +82,18 @@ body.signed-in{background:#f4f5ef}
 .intent-field label{font-size:12px;font-weight:500;color:#52685d;margin-bottom:4px}
 .intent-field input,.intent-field select{width:100%;padding:8px 10px;min-height:44px}
 .intent-row .intent-remove{border:0;background:transparent;color:#a33f35;font-size:13px;padding:8px 0;margin:0}
+
+.bottom-nav{grid-template-columns:repeat(4,1fr)}
+.menu-segments{display:flex;gap:6px;padding:4px;background:#e9eee3;border-radius:14px;margin-bottom:18px}
+.menu-segments button{flex:1;background:transparent;color:#52685d;border:0;margin:0;font-size:15px;padding:10px 6px}
+.menu-segments button[aria-pressed=true]{background:#fffefa;color:#183d30;box-shadow:0 1px 4px #183d3012}
+.menu-editor:not(:empty){padding:18px;background:#fffefa;border:1px solid #dce4dc;border-radius:16px;margin-bottom:20px}
+.menu-editor h3{margin-top:0}.menu-editor label{display:grid;gap:6px}.menu-editor textarea{min-height:88px;font-size:16px}.menu-editor form>p{font-size:13px;color:#52685d}
+.menu-dish-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #e4e9de;padding:10px 14px;background:#fffefa}
+.menu-dish-row:first-child{border-radius:16px 16px 0 0}.menu-dish-row:last-child{border-radius:0 0 16px 16px}
+.menu-dish-main{flex:1;min-width:0;border:0;background:transparent!important;color:#183d30;text-align:left;padding:8px 0;margin:0;font-weight:400}
+.menu-dish-main>span{display:flex;flex-direction:column;gap:4px}.menu-dish-main strong{font-size:17px;font-weight:650}.menu-dish-main .entry-date{overflow-wrap:anywhere}
+.menu-panel>section>input[type=search]{margin-bottom:16px}.menu-panel details>summary{min-height:48px;cursor:pointer;padding:12px 0}
+.menu-dish-picker{max-height:320px;overflow:auto;border:1px solid #dce4dc;border-radius:12px;padding:12px}.menu-dish-picker>label{display:flex;align-items:center;min-height:48px;font-weight:500}
+.cooking-entry{border-bottom:1px solid #e4e9de;background:#fffefa;padding:4px 16px}.cooking-entry>summary{display:flex;flex-direction:column;gap:4px;list-style:inside;min-height:74px}.cooking-entry>summary>span{font-size:12px;color:#607368}.cooking-entry>summary>strong{font-size:17px;font-weight:600}
+.cooking-entry>button{background:transparent;color:#a33f35;border:0;font-size:13px;padding-left:0}

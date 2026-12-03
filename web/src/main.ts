@@ -4,6 +4,7 @@ import './style.css';
 import { mountPhotos } from './photos';
 import { mountDevices } from './devices';
 import { mountInventory } from './inventory';
+import { mountMenu } from './menu';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -57,6 +58,7 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
   let busy = false;
   let sentEmail = '';
   let disposePhotos: (() => void) | undefined;
+  let disposeMenu: (()=>void) | undefined;
   let disposeInventory: (() => void) | undefined;
   let disposeNavigation: (() => void) | undefined;
 
@@ -97,6 +99,7 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     content.append(el('p', '首次验证邮箱会自动建立账号。无需设置密码。', 'muted'));
   }
   async function dashboard() {
+    disposeMenu?.();disposeMenu=undefined;
     disposeNavigation?.();disposeNavigation=undefined;
     disposePhotos?.(); disposePhotos = undefined;
     disposeInventory?.(); disposeInventory = undefined;
@@ -162,15 +165,16 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     const account=el('section','','tab-panel account-panel');
     account.append(...Array.from(content.childNodes));
     const inventory=el('section','','tab-panel inventory-panel');
+    const menu=el('section','','tab-panel menu-panel');
     const photos=el('section','','tab-panel photos-panel');
-    content.append(inventory,photos,account);
-    const panels={inventory,photos,account};
-    const names={inventory:'库存',photos:'照片',account:'账号设置'};
+    content.append(inventory,menu,photos,account);
+    const panels={inventory,menu,photos,account};
+    const names={inventory:'库存',menu:'菜单',photos:'照片',account:'账号设置'};
     type Tab=keyof typeof panels;
     const nav=el('nav','','bottom-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','主要功能');
     const buttons={} as Record<Tab,HTMLButtonElement>;
-    const icons={inventory:'M4 7h16v14H4z M3 3h18v4H3z M9 11h6',photos:'M3 3h18v18H3z M3 16l6-6 5 5 3-3 4 4 M16 7h.01',account:'M20 21a8 8 0 0 0-16 0 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'};
-    const scrollPositions:Record<Tab,number>={inventory:0,photos:0,account:0};let active:Tab='inventory';
+    const icons={menu:'M4 3h16v18H4z M8 7h8 M8 11h8 M8 15h5',inventory:'M4 7h16v14H4z M3 3h18v4H3z M9 11h6',photos:'M3 3h18v18H3z M3 16l6-6 5 5 3-3 4 4 M16 7h.01',account:'M20 21a8 8 0 0 0-16 0 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'};
+    const scrollPositions:Record<Tab,number>={inventory:0,menu:0,photos:0,account:0};let active:Tab='inventory';
     const changeTab=(tab:Tab,push=false)=>{
       scrollPositions[active]=window.scrollY;
       active=tab;
@@ -184,14 +188,15 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
       const button=action(names[name],()=>changeTab(name,true));button.id=`tab-${name}`;button.setAttribute('role','tab');button.setAttribute('aria-controls',panels[name].id);
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
       const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icons[name]);svg.append(path);button.prepend(svg);buttons[name]=button;nav.append(button);
-      button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const order=Object.keys(panels) as Tab[];const i=order.indexOf(name);const next=event.key==='Home'?0:event.key==='End'?2:(i+(event.key==='ArrowRight'?1:2))%3;changeTab(order[next],true);buttons[order[next]].focus();});
+      button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const order=Object.keys(panels) as Tab[];const i=order.indexOf(name);const next=event.key==='Home'?0:event.key==='End'?order.length-1:(i+(event.key==='ArrowRight'?1:order.length-1))%order.length;changeTab(order[next],true);buttons[order[next]].focus();});
     }
     app.append(nav);
-    const restore=()=>{let requested=new URLSearchParams(location.search).get('tab');try{if(!requested&&sessionStorage.getItem('shiyu.pending-device-bind'))requested='account';}catch{/* optional storage */}changeTab(requested==='photos'||requested==='account'?requested:'inventory');};
+    const restore=()=>{let requested=new URLSearchParams(location.search).get('tab');try{if(!requested&&sessionStorage.getItem('shiyu.pending-device-bind'))requested='account';}catch{/* optional storage */}changeTab(requested==='menu'||requested==='photos'||requested==='account'?requested:'inventory');};
     restore();window.addEventListener('popstate',restore);
     disposeNavigation=()=>{nav.remove();window.removeEventListener('popstate',restore);};
     disposeInventory = mountInventory(inventory, client, kitchen.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
+    disposeMenu = mountMenu(menu,client,kitchen.id,()=>generation===currentGeneration&&session?.user.id===currentSession.user.id);
     disposePhotos = mountPhotos(photos, client, kitchen.id, currentSession.user.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
 
