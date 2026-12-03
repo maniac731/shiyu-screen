@@ -72,7 +72,15 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     list.append(node('p', items.length ? `共 ${items.length} 条库存记录` : '厨房库存为空，添加第一种食材吧。'));
     for (const item of items) {
       const row = node('article'); row.className = 'inventory-row';
-      row.append(node('strong', item.name), node('p', `${Number(item.quantity)} ${item.unit}`), node('p', item.expires_on ? `到期：${item.expires_on}` : '未填写到期日期'), button('编辑', () => edit(item)), button('删除', () => {
+      const open=button('',()=>edit(item));open.className='inventory-entry';open.setAttribute('aria-label',`编辑${item.name}`);
+      const text=node('span');text.className='entry-copy';text.append(node('strong',item.name));
+      if(item.expires_on){const date=node('span',`到期 ${item.expires_on.replaceAll('-','.')}`);date.className='entry-date';text.append(date);}
+      const amount=node('span');amount.className='entry-amount';amount.append(node('strong',String(Number(item.quantity))),node('span',item.unit));
+      open.append(text,amount);
+      const more=node('details');more.className='entry-more';
+      const trigger=node('summary','···');trigger.setAttribute('aria-label',`${item.name}的更多操作`);more.append(trigger);
+      const menu=node('div');menu.className='entry-menu';
+      menu.append(button('编辑',()=>{more.open=false;edit(item);}),button('删除',()=>{
         if (!confirm(`确定删除「${item.name}」这条库存吗？`)) return;
         void run(async () => {
           const { error: problem } = await client.rpc('inventory_write', { p_action: 'delete', p_item: item.id, p_version: item.version });
@@ -80,7 +88,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
           if (!valid()) return;
           editor.replaceChildren(); await refresh(true); notice.textContent = '已删除。';
         });
-      })); list.append(row);
+      }));more.append(menu);row.append(open,more);list.append(row);
     }
   }
   function edit(item: Item) {
