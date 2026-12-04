@@ -39,4 +39,14 @@
 
 正式主题BACKGROUND与SURFACE均采用F2E6D8，让大面积背景和内容卡片一致；文字/强调色、照片、30MHz/双帧/分区保持。移除临时对比页模块、设置入口和CMake引用，源码可由对比页提交599a2f7恢复，不保留无用运行代码。
 
-正式米色版：implemented、compiled；flashed/device-tested/accepted待执行。ESP-IDF v5.5.6构建成功，0x22ef10 B，APP余27%，SHA256 `cab51e9f6c62a7852b689c1fa21a4674c3de6036125c301dc329f0cdf7855005`。diff检查通过，确认没有残留ui_color_preview引用。等待用户另行“开始烧录”后只写APP，再验整页底色与弹窗观感。
+正式米色版：implemented、compiled、flashed完成；device-tested/accepted待用户观察确认。ESP-IDF v5.5.6构建成功，0x22ef10 B，APP余27%，SHA256 `cab51e9f6c62a7852b689c1fa21a4674c3de6036125c301dc329f0cdf7855005`。diff检查通过，确认没有残留ui_color_preview引用。等待用户另行“开始烧录”后只写APP，再验整页底色与弹窗观感。
+
+正式米色版经用户再次“开始烧录”授权，只写APP0x10000共2,289,424 B，Hash verified并硬件重启。固件SHA256 cab51e9f6c62a7852b689c1fa21a4674c3de6036125c301dc329f0cdf7855005；串口与前次一致，ESP32-S3 rev0.2/PSRAM8MiB，未写分区、NVS和照片。等待整页米色观感验收。
+
+## 米色界面层次修正
+
+米色版APP烧录后，用户提供真机照片：背景和卡片相同且没有边界，文字与按钮像悬浮；第二个空推荐仍显示“查看详情”。颜色选择不等于页面层次验收。
+
+保留F2E6D8背景/卡片，新增统一暖棕边界token A9947B：主内容分区、设置卡片、弹窗和按钮2px轮廓；菜品和库存条目只加1px底部分隔，不给每行套完整表格。公共set_border/make_panel复用样式。空推荐隐藏详情操作、禁用点击，第二空位整行隐藏，第一无数据时仅保留真实空态提示。
+
+implemented、compiled；本修正版尚未flashed/device-tested/accepted。ESP-IDF v5.5.6编译0x22f0b0 B，APP余27%，SHA256 `fb07b20f97c9d3affc1c6244cd6850c89e4b7b878852d273f181cfcdc7e19771`。diff检查通过；只改ui_controller和ui_theme，不改字体/数据显示模型/网络/显示时序/缓冲/Flash分区。真机待验轮廓是否清楚、空位操作消失、从无推荐→有推荐时详情恢复、弹窗与设置边界不遮挡内容。等待用户再次“开始烧录”。

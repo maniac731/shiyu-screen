@@ -138,6 +138,7 @@ static unsigned s_stock_page, s_stock_rows_count;
 static lv_obj_t *s_home_names[3], *s_home_dates[3], *s_home_status;
 static lv_obj_t *s_modal,*s_menu_list,*s_menu_page_label,*s_menu_status;
 static lv_obj_t *s_home_meal_names[2],*s_home_meal_use[2];
+static lv_obj_t *s_home_meal_rows[2], *s_home_meal_details[2];
 static menu_dish_t *s_dish;
 static unsigned s_menu_page;
 static unsigned s_home_stock_indices[3];
@@ -254,6 +255,14 @@ static void prepare_screen(lv_obj_t *screen, uint32_t background)
     lv_obj_clear_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
 }
 
+static void set_border(lv_obj_t *object, int width, lv_border_side_t sides)
+{
+    lv_obj_set_style_border_color(object, lv_color_hex(SHIYU_COLOR_BORDER), 0);
+    lv_obj_set_style_border_opa(object, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(object, width, 0);
+    lv_obj_set_style_border_side(object, sides, 0);
+}
+
 static lv_obj_t *make_button(lv_obj_t *parent, int x, int y, int width, int height,
                              uint32_t background, const char *text)
 {
@@ -263,6 +272,7 @@ static lv_obj_t *make_button(lv_obj_t *parent, int x, int y, int width, int heig
     lv_obj_set_style_radius(button, height / 2, 0);
     lv_obj_set_style_bg_color(button, lv_color_hex(background), 0);
     lv_obj_set_style_shadow_width(button, 0, 0);
+    set_border(button, 2, LV_BORDER_SIDE_FULL);
     lv_obj_t *label = make_label(button, text, 0, 0, SHIYU_COLOR_PRIMARY, UI_FONT_BODY);
     lv_obj_center(label);
     return button;
@@ -280,6 +290,15 @@ static lv_obj_t *make_card(lv_obj_t *parent, int x, int y, int width, int height
     lv_obj_set_style_pad_all(card, 0, 0);
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
     return card;
+}
+
+/* Outline bounded sections without boxing every row into a form-like grid. */
+static lv_obj_t *make_panel(lv_obj_t *parent, int x, int y, int width, int height,
+                            uint32_t background)
+{
+    lv_obj_t *panel = make_card(parent, x, y, width, height, background);
+    set_border(panel, 2, LV_BORDER_SIDE_FULL);
+    return panel;
 }
 
 static lv_obj_t *get_active_screen(active_screen_t screen)
@@ -648,23 +667,27 @@ static void create_home(void) {
     s_home_status=make_label(s_ui.home,"等待同步",530,42,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     lv_obj_t *button=make_button(s_ui.home,928,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_SETTINGS);
     lv_obj_add_event_cb(button,on_settings,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *meals=make_card(s_ui.home,36,102,536,434,SHIYU_COLOR_SURFACE);
+    lv_obj_t *meals=make_panel(s_ui.home,36,102,536,434,SHIYU_COLOR_SURFACE);
     make_label(meals,"今天吃什么",24,22,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     for(unsigned i=0;i<2;i++) {
         lv_obj_t *row=make_card(meals,16,76+i*124,504,112,SHIYU_COLOR_BACKGROUND);
-        lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);
+        s_home_meal_rows[i]=row;
+        set_border(row, 1, LV_BORDER_SIDE_BOTTOM);
+        lv_obj_remove_flag(row,LV_OBJ_FLAG_CLICKABLE);
+        if(i>0)lv_obj_add_flag(row,LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_event_cb(row,on_dish,LV_EVENT_CLICKED,s_home_dish_ids[i]);
         s_home_meal_names[i]=make_label(row,"",16,18,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
         lv_obj_set_width(s_home_meal_names[i],330);
         lv_label_set_long_mode(s_home_meal_names[i],LV_LABEL_LONG_DOT);
-        make_label(row,"查看详情",360,18,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        s_home_meal_details[i]=make_label(row,"查看详情",360,18,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        lv_obj_add_flag(s_home_meal_details[i],LV_OBJ_FLAG_HIDDEN);
         s_home_meal_use[i]=make_label(row,"",16,64,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
         lv_obj_set_width(s_home_meal_use[i],470);
         lv_label_set_long_mode(s_home_meal_use[i],LV_LABEL_LONG_DOT);
     }
     button=make_button(meals,16,356,504,62,SHIYU_COLOR_ACCENT,"查看全部菜单  >");
     lv_obj_add_event_cb(button,on_menu,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *stock=make_card(s_ui.home,596,102,392,434,SHIYU_COLOR_SURFACE);
+    lv_obj_t *stock=make_panel(s_ui.home,596,102,392,434,SHIYU_COLOR_SURFACE);
     make_label(stock,"先吃这些",24,22,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     s_stock_count=make_label(stock,"",280,22,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     for(unsigned i=0;i<3;i++) {
@@ -775,6 +798,7 @@ static void refresh_inventory_ui(bool force)
         if(!s_stock_rows_count) make_label(s_stock_list,known?"暂无食材，请在手机添加":"等待厨房库存同步",20,32,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
         for(unsigned i=0;i<s_stock_rows_count;++i) {
             lv_obj_t *card=make_card(s_stock_list,0,i*66,952,62,SHIYU_COLOR_SURFACE);
+            set_border(card, 1, LV_BORDER_SIDE_BOTTOM);
             lv_obj_add_flag(card,LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card,on_food_detail,LV_EVENT_CLICKED,(void *)(uintptr_t)i);
             lv_obj_t *name=make_label(card,s_stock_rows[i].name,24,18,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
@@ -861,7 +885,7 @@ static void create_detail_modal(void) {
     lv_obj_set_style_pad_all(s_modal,0,0);
     lv_obj_remove_flag(s_modal,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_modal,dismiss_detail,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *dialog=make_card(s_modal,0,0,820,470,SHIYU_COLOR_SURFACE);
+    lv_obj_t *dialog=make_panel(s_modal,0,0,820,470,SHIYU_COLOR_SURFACE);
     lv_obj_set_size(dialog,LV_PCT(82),LV_PCT(80));
     lv_obj_center(dialog);
     lv_obj_remove_flag(dialog,LV_OBJ_FLAG_EVENT_BUBBLE);
@@ -924,6 +948,17 @@ static void refresh_menu_ui(bool force) {
     for(unsigned i=0;i<2;i++) {
         bool found=menu_model_recommendation(i,s_dish);
         strlcpy(s_home_dish_ids[i],found?s_dish->id:"",37);
+        if(found) {
+            lv_obj_remove_flag(s_home_meal_rows[i],LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(s_home_meal_rows[i],LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_remove_flag(s_home_meal_details[i],LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(s_home_meal_rows[i],LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_flag(s_home_meal_details[i],LV_OBJ_FLAG_HIDDEN);
+            if(i>0)lv_obj_add_flag(s_home_meal_rows[i],LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(s_home_meal_rows[i],LV_OBJ_FLAG_HIDDEN);
+        }
+        lv_obj_set_width(s_home_meal_names[i],found?330:470);
         lv_label_set_text(s_home_meal_names[i],found?s_dish->name:i==0?(known?(n?"暂时没有食材齐备的菜":"请在手机添加家庭菜单"):"等待家庭菜单同步"):"");
         char use[420]="";
         unsigned count=0;
@@ -944,6 +979,7 @@ static void refresh_menu_ui(bool force) {
             if(!menu_model_row(s_menu_page*6+i,&row))break;
             strlcpy(s_menu_ids[i],row.id,37);
             lv_obj_t *card=make_card(s_menu_list,0,i*66,952,62,SHIYU_COLOR_SURFACE);
+            set_border(card, 1, LV_BORDER_SIDE_BOTTOM);
             lv_obj_add_flag(card,LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card,on_dish,LV_EVENT_CLICKED,s_menu_ids[i]);
             lv_obj_t *name=make_label(card,row.name,24,18,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
@@ -1128,18 +1164,18 @@ static void create_settings(void)
     lv_obj_t *back=make_button(s_ui.settings,36,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_LEFT);
     lv_obj_add_event_cb(back,on_back_home,LV_EVENT_CLICKED,NULL);
     make_label(s_ui.settings,"设置",116,40,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    lv_obj_t *network=make_card(s_ui.settings,36,102,952,128,SHIYU_COLOR_SURFACE);
+    lv_obj_t *network=make_panel(s_ui.settings,36,102,952,128,SHIYU_COLOR_SURFACE);
     make_label(network,"网络连接",24,20,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     s_ui.settings_network_status=make_label(network,"正在检查网络",24,68,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     lv_obj_set_width(s_ui.settings_network_status,640);lv_label_set_long_mode(s_ui.settings_network_status,LV_LABEL_LONG_DOT);
     lv_obj_t *button=make_button(network,730,34,194,60,SHIYU_COLOR_ACCENT,"配置网络  >");
     lv_obj_add_event_cb(button,on_network_setup,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *carousel=make_card(s_ui.settings,36,250,952,128,SHIYU_COLOR_SURFACE);
+    lv_obj_t *carousel=make_panel(s_ui.settings,36,250,952,128,SHIYU_COLOR_SURFACE);
     make_label(carousel,"照片轮播",24,20,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     make_label(carousel,"60 秒无操作后展示照片",24,68,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     button=make_button(carousel,730,34,194,60,SHIYU_COLOR_ACCENT,"设置间隔  >");
     lv_obj_add_event_cb(button,carousel_open,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *cloud=make_card(s_ui.settings,36,398,952,128,SHIYU_COLOR_SURFACE);
+    lv_obj_t *cloud=make_panel(s_ui.settings,36,398,952,128,SHIYU_COLOR_SURFACE);
     make_label(cloud,"设备与厨房",24,20,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     make_label(cloud,"查看云端连接与设备绑定",24,68,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     button=make_button(cloud,730,34,194,60,SHIYU_COLOR_ACCENT,"查看状态  >");
