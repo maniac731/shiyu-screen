@@ -8,11 +8,11 @@
 |---|---|
 | implemented | 完成，包含设备只读菜单接口及固件 |
 | compiled | ESP-IDF v5.5.6成功；0x22ef50 B，3MiB APP余27% |
-| flashed | 首版已完成应用区烧录与哈希校验；后续调色版未烧录 |
+| flashed | 首版已完成应用区烧录与哈希校验；后续调色版也已烧录；当前颜色对比页另见color-comparison记录 |
 | device-tested | 首版42秒运行观察无panic/重启；用户确认原位弹窗与真实菜名正常；底色偏绿 |
 | accepted | 弹窗与菜单两项用户确认；整体底色未通过，调色版待验收 |
 
-最新调色版本地二进制：firmware/shiyu_idf/build/shiyu_idf.bin；SHA256 `02441393a5a32718538744dce813cf58e9f10a45ba60519fcf79714a2e4412d1`，已编译、尚未烧录。首版已烧录SHA256为 `61981bc03051329587fbaf7c6cc0039dc18e49c708899d577cbc7c971d79dd49`。此哈希对应上述编译，后续重新构建可能改变元数据与哈希，烧录前需再次核对。
+调色版本地二进制：firmware/shiyu_idf/build/shiyu_idf.bin；SHA256 `02441393a5a32718538744dce813cf58e9f10a45ba60519fcf79714a2e4412d1`，后已获用户授权烧录且校验通过。首版已烧录SHA256为 `61981bc03051329587fbaf7c6cc0039dc18e49c708899d577cbc7c971d79dd49`。此哈希对应上述编译，后续重新构建可能改变元数据与哈希，烧录前需再次核对。
 
 ## 代码与资源边界
 
@@ -60,3 +60,5 @@
 只记录脱敏串口摘要：42秒未观察panic或重启，经过Kitchen bound、Photos synced、AMBIENT、ACTIVE/HOME。采样最小internal17,847 B、PSRAM2,155,676 B；这不是全场景峰值或耐久通过。用户确认原位弹窗与家庭真实菜名均正常，整体背景偏绿，颜色项未通过。
 
 仅调主题BACKGROUND F4EDE4、SURFACE F8F2E9，保留绿色文字/强调色和所有显示链路；RGB565量化后仍有R>G>B的暖色差异，但不能据此认定面板实色符合设计。已重新编译0x22ef50/余27%，等待用户再次“开始烧录”；未自动刷入调色版。
+
+后续暖色版亦已烧录校验，用户仍观察整体偏绿；转入真机颜色对比，不再盲调。当前待烧录版本及色号以 docs/testing/2026-12-04-color-comparison.md 为准。

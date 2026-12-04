@@ -19,6 +19,7 @@
 #include "misc/cache/instance/lv_image_cache.h"
 #include "fonts/shiyu_fonts.h"
 #include "ui_theme.h"
+#include "ui_color_preview.h"
 
 #if !LV_FONT_MONTSERRAT_24
 #error "LV_FONT_MONTSERRAT_24 is required for keyboard symbols"
@@ -1121,6 +1122,12 @@ static void carousel_open(lv_event_t *event)
     lv_screen_load(s_carousel_screen);
 }
 
+static void on_color_preview(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED)
+        shiyu_color_preview_open(s_ui.settings, UI_FONT_BODY);
+}
+
 static void create_settings(void)
 {
     s_ui.settings=lv_obj_create(NULL);
@@ -1128,6 +1135,8 @@ static void create_settings(void)
     lv_obj_t *back=make_button(s_ui.settings,36,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_LEFT);
     lv_obj_add_event_cb(back,on_back_home,LV_EVENT_CLICKED,NULL);
     make_label(s_ui.settings,"设置",116,40,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    lv_obj_t *color_button=make_button(s_ui.settings,778,24,210,60,SHIYU_COLOR_SURFACE,"颜色对比");
+    lv_obj_add_event_cb(color_button,on_color_preview,LV_EVENT_CLICKED,NULL);
     lv_obj_t *network=make_card(s_ui.settings,36,102,952,128,SHIYU_COLOR_SURFACE);
     make_label(network,"网络连接",24,20,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
     s_ui.settings_network_status=make_label(network,"正在检查网络",24,68,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
