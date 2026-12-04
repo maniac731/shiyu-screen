@@ -2,9 +2,28 @@
 
 ## 当前状态（2026-12-04）
 
-迁移 `20261203000300_menu.sql` 的菜库与历史已上线；本轮 `20261203000400_menu_text.sql`、menu-text-v2 函数及新版网页仅完成本地实现和测试，用户已报告完成 SQL 和 menu-parse 部署；网页准备发布，实际联调和人工验收待完成。硬件不变。
+003/004 和 menu-text-v2 的部署已由用户报告完成；对应网页已推送 f9aac21（当时未确认线上发布完成）。本轮统一厨房入口005 + kitchen-ledger-v1 已本地 implemented / web compiled；用户报告005和函数部署完成，网页待发布及人工验收；硬件不变。
 
-## 交互
+## 统一厨房入口（当前待发布）
+
+库存页只有一个文字入口，支持混合买入、做饭、使用、丢弃、用完和删除。菜单页仅保留拿手菜、默认用量、标签管理与历史，移除重复录入框。“仅记录”开关保留在统一入口，仅收录菜品；混有库存动作时必须关闭开关或在预览明确移除该动作，不能静默忽略。
+
+- 菜中明确的原料用量只放菜项，替代已存默认值，不再生成重复库存动作。
+- 独立食用/丢弃在 items 中默认与做饭消耗相加。明确“总共用了”的项才有 covers_recipe=true，替代同名菜谱建议；预览标明，并可在“修改此项”核对总量开关。add/discard 不允许标成总量。
+- 当次买入后可当次扣减；原文明确说的菜品用量会默认勾选，不要求食材事先存在旧库存。不足或单位不符会阻止确认，不猜换算。
+- 纯库存输入不生成做饭历史。所有库存净变化和菜库/做饭记录在一个事务内保存；取消零写入，未知结果使用冻结参数与同 UUID 重试。
+- 统一整理后预览回到列表顶部；录入区域不随下方滚动。可见高度根据实际页面区域计算，窄屏无横向溢出。
+
+`menu-parse` 新增请求/响应 protocol kitchen-ledger-v1，仍接受旧 menu-text-v2，先更新函数不会破坏旧网页。响应 `{protocol,cooked_on,dishes,items,notes}`，items每项 `{action,name,quantity,unit,expires_on,covers_recipe:false}`，dishes沿用v2结构。最多20项（菜+独立库存动作总数），不发送库存或菜库给模型。
+
+`kitchen_apply_v1(p_household,p_request,p_mode,p_dishes,p_cooked_on=null,p_notes='',p_inventory_changes=[])` 返回 `{log_id,dish_ids,inventory_ids}`。使用独立私有请求journal，校验成员/家庭与冻结参数；调用旧menu与库存RPC组成同事务。做饭历史 inventory_changes 保存本次全量净变化，可能包括采购增加，展示为“本次库存变动”。005不修改已部署004，也不要求重跑旧迁移。
+
+本轮部署：SQL Editor **仅执行** `supabase/migrations/20261203000500_kitchen_ledger.sql`；然后已有 menu-parse 函数替换为最新 `supabase/deploy/menu-parse.ts`，部署并保持 Verify JWT 关闭。用户回报完成后再发布网页。
+
+本地验证：37 Node测试；13迁移/12 SQL套件；TypeScript/Vite构建；组件模拟覆盖一个输入、混合净变动、独立丢弃、仅记录混合动作拦截、纯库存无菜、取消、冻结重试及本次买入后消耗。QA发现并修复“新买食材未扣”和“独立食用误当总量覆盖”两项。真实模型语义、远端数据与人工验收仍待验证。
+
+
+## v2 菜库与记录基础
 
 - 一个文字输入框，默认记录做饭。整理只发送原文，不发送家庭菜库或库存。先显示确认草稿，确认前无写入。
 - 固定“仅记录”开关：只收录菜品，不生成做饭记录、不扣库存。加入菜库即解锁拿手菜。
@@ -46,7 +65,7 @@ record 服务端拒绝非空库存变动，且所有新菜必须选择收录。c
 
 函数自行验证登录及厨房；网关 Verify JWT 关闭与既有 publishable key 兼容。仅后端使用 DEEPSEEK_API_KEY，deepseek-flash 非thinking JSON模式。与库存共用每用户每分钟3次/北京时间每天30次额度。固定 WEB_ORIGIN 与25秒超时、请求响应大小限制。
 
-## 部署顺序（用户操作）
+## 旧 v2 部署记录（已完成，勿重复执行）
 
 1. Supabase SQL Editor 执行 `supabase/migrations/20261203000400_menu_text.sql` 完整内容。前提：003已执行；004尚未执行，勿反复运行非幂等迁移。此文件已替换未部署的v1草案，不需要旧的 menu_text_apply。
 2. Edge Functions 的 `menu-parse`（没有则创建）使用 `supabase/deploy/menu-parse.ts` 完整内容，Deploy。Verify JWT 保持关闭；沿用已有 DEEPSEEK_API_KEY，不放入网页。

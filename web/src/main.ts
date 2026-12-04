@@ -194,9 +194,10 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     const restore=()=>{let requested=new URLSearchParams(location.search).get('tab');try{if(!requested&&sessionStorage.getItem('shiyu.pending-device-bind'))requested='account';}catch{/* optional storage */}changeTab(requested==='menu'||requested==='photos'||requested==='account'?requested:'inventory');};
     restore();window.addEventListener('popstate',restore);
     disposeNavigation=()=>{nav.remove();window.removeEventListener('popstate',restore);};
+    const entry={composer:el('section'),review:el('section')};
     disposeInventory = mountInventory(inventory, client, kitchen.id,
-      () => generation === currentGeneration && session?.user.id === currentSession.user.id);
-    disposeMenu = mountMenu(menu,client,kitchen.id,()=>generation===currentGeneration&&session?.user.id===currentSession.user.id);
+      () => generation === currentGeneration && session?.user.id === currentSession.user.id, entry);
+    disposeMenu = mountMenu(menu,client,kitchen.id,()=>generation===currentGeneration&&session?.user.id===currentSession.user.id,entry);
     disposePhotos = mountPhotos(photos, client, kitchen.id, currentSession.user.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
 

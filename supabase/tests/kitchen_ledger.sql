@@ -1,0 +1,41 @@
+begin;
+insert into auth.users(id) values('f1111111-1111-4111-8111-111111111111'),('f2222222-2222-4222-8222-222222222222');
+select set_config('request.jwt.claim.sub','f1111111-1111-4111-8111-111111111111',true);
+set local role authenticated;
+select set_config('test.kitchen',public.create_household('Unified kitchen')::text,true);
+do $$ declare h uuid:=current_setting('test.kitchen')::uuid; req uuid:=gen_random_uuid(); r jsonb; repeated jsonb; item uuid; changes jsonb; logs bigint;
+ dish jsonb:='[{"name":"蒸蛋","ingredients":["鸡蛋"],"ingredient_defaults":[{"name":"鸡蛋","quantity":2,"unit":"个"}],"notes":"","tag_ids":[],"save_to_library":true}]';
+begin
+ item:=public.inventory_write(p_action=>'add',p_name=>'鸡蛋',p_quantity=>5,p_unit=>'个',p_request=>gen_random_uuid());
+ select jsonb_build_array(jsonb_build_object('action','consume','id',i.id,'version',i.version,'name',i.name,'unit',i.unit,'expires_on',i.expires_on,'before',i.quantity,'after',3),jsonb_build_object('action','add','id',null,'version',null,'before',null,'name','牛奶','unit','盒','expires_on',null,'quantity',2,'after',2)) into changes from public.inventory_items i where id=item;
+ r:=public.kitchen_apply_v1(h,req,'cook',dish,date '2026-01-01','采购和做饭',changes);
+ if (select quantity from public.inventory_items where id=item)<>3 or (select quantity from public.inventory_items where name='牛奶')<>2 then raise exception 'mixed inventory failed'; end if;
+ if (select inventory_changes from public.cooking_logs where id=(r->>'log_id')::uuid) is distinct from changes or jsonb_array_length(r->'inventory_ids')<>2 then raise exception 'mixed audit failed'; end if;
+ select count(*) into logs from public.cooking_logs;
+ repeated:=public.kitchen_apply_v1(h,req,'cook',dish,date '2026-01-01','采购和做饭',changes);
+ if r<>repeated or (select count(*) from public.cooking_logs)<>logs or (select quantity from public.inventory_items where id=item)<>3 then raise exception 'retry repeated effects'; end if;
+ begin perform public.kitchen_apply_v1(h,req,'cook',dish,date '2026-01-01','changed',changes); raise exception 'changed nonce accepted'; exception when invalid_parameter_value then null; end;
+ begin perform public.kitchen_apply_v1(h,gen_random_uuid(),'cook',jsonb_set(dish,'{0,name}','"应回滚"'),date '2026-01-01','',changes); raise exception 'stale inventory accepted'; exception when sqlstate 'P1001' then null; end;
+ if exists(select 1 from public.dishes where name='应回滚') or (select count(*) from public.cooking_logs)<>logs then raise exception 'menu rollback failed'; end if;
+ select jsonb_build_array(jsonb_build_object('action','clear','id',i.id,'version',i.version,'name',i.name,'unit',i.unit,'expires_on',i.expires_on,'before',i.quantity,'after',0)) into changes from public.inventory_items i where id=item;
+ r:=public.kitchen_apply_v1(h,gen_random_uuid(),'cook','[]',p_inventory_changes=>changes);
+ if r->>'log_id' is not null or (select count(*) from public.cooking_logs)<>logs or (select quantity from public.inventory_items where id=item)<>0 then raise exception 'inventory-only created log'; end if;
+ begin perform public.kitchen_apply_v1(h,gen_random_uuid(),'record',dish,p_inventory_changes=>changes); raise exception 'record changed inventory'; exception when invalid_parameter_value then null; end;
+ begin perform public.kitchen_apply_v1(h,gen_random_uuid(),'record','[]'); raise exception 'empty record accepted'; exception when invalid_parameter_value then null; end;
+ r:=public.kitchen_apply_v1(h,gen_random_uuid(),'record',jsonb_set(dish,'{0,name}','"菜库记录"'));
+ if r->>'log_id' is not null or (select count(*) from public.cooking_logs)<>logs or not exists(select 1 from public.dishes where name='菜库记录') then raise exception 'record history isolation failed'; end if;
+ begin perform public.kitchen_apply_v1(gen_random_uuid(),gen_random_uuid(),'cook','[]',p_inventory_changes=>changes); raise exception 'foreign household accepted'; exception when insufficient_privilege then null; end;
+ begin perform 1 from shiyu_private.kitchen_requests; raise exception 'journal exposed'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub','f2222222-2222-4222-8222-222222222222',true);
+select public.create_household('Other kitchen');
+do $$ begin
+ if exists(select 1 from public.cooking_logs) or exists(select 1 from public.inventory_items) or exists(select 1 from public.dishes) then raise exception 'family RLS leak'; end if;
+ begin perform public.kitchen_apply_v1(current_setting('test.kitchen')::uuid,gen_random_uuid(),'record','[]'); raise exception 'other family RPC accepted'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set local role anon;
+do $$ begin
+ begin perform public.kitchen_apply_v1(current_setting('test.kitchen')::uuid,gen_random_uuid(),'record','[]'); raise exception 'anon execute granted'; exception when insufficient_privilege then null; end;
+end $$;
+rollback;
