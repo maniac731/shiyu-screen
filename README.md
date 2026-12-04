@@ -1,6 +1,6 @@
 # ShiYu Screen｜食愈家庭饮食终端
 
-基于 Waveshare ESP32-S3-Touch-LCD-7B 的家庭饮食信息屏原型。当前主任务是建立 Supabase 后端，打通手机编辑家庭数据、上传照片与屏幕同步。
+基于 Waveshare ESP32-S3-Touch-LCD-7B 的家庭饮食信息屏原型。手机网页已支持家庭库存、菜单记账与照片；硬件展示云端数据。本轮真实菜单首页与详情弹窗已实现/编译，待云端部署和真机验收，见 [本轮测试记录](docs/testing/2026-12-04-home-menu-modal.md)。
 
 ## 当前开发入口
 

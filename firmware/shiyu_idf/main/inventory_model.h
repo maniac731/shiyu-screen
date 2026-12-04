@@ -19,3 +19,5 @@ bool inventory_model_find(const char *id, inventory_row_t *row);
 unsigned inventory_model_batches(const char *id, inventory_row_t *rows, unsigned capacity);
 
 unsigned inventory_model_group_batches(const char *name, const char *unit, inventory_row_t *rows, unsigned capacity);
+
+void inventory_model_household(char household[37]);

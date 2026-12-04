@@ -1,43 +1,13 @@
-| Supported Targets | ESP32-S3 |
-| ----------------- | -------- |
+# 食愈屏幕 · ESP-IDF 固件
 
-# 17_LVGL_V9_DEMO
+当前目标：Waveshare ESP32-S3-Touch-LCD-7B，ESP-IDF v5.5.6，LVGL 9。
 
-## 功能说明
+首页左侧显示真实家庭菜单中食材齐备的两道推荐及最多三个原始食材名；右侧显示已过期或三天内到期的库存。没有数据时显示真实空状态。菜单、库存和设置使用独立全页；菜品及库存批次共用原位详情弹窗，关闭回到原页面与页码，空闲超时返回照片。
 
-本示例演示 `ESP32-S3-Touch-LCD-7B` 的 `LVGL 9` 移植结果。程序完成 RGB LCD、GT911 触摸和 `esp_lvgl_adapter` 初始化后，默认运行 `lv_demo_widgets()` 官方示例界面。
+菜单最多 200 条摘要，推荐完整详情两条及最近查看详情一条，每道菜最多 30 项食材。网络与缓存读写在既有单 worker 中执行；UI 仅提交详情请求并读取模型。菜单响应上限 128 KiB，详情上限 24 KiB。菜单快照约 69,920 B，保存在 FATFS 双槽，绑定身份或权限失效时隐藏。库存版本不同或离线时明确标为上次推荐。
 
-## 前置条件
+已确认显示基线保持：30 MHz、DOUBLE_PARTIAL、双 framebuffer、20 行 bounce buffer、50 行 partial draw buffer、120 MHz OPI PSRAM。Flash 大小、分区、照片缓存与既有无线网络设置保持当前配置。正文使用非压缩 2 bpp CJK24 字库；CMake 保留字体格式守卫。
 
-- 开发板：微雪 `ESP32-S3-Touch-LCD-7B`
-- 已完成 ESP-IDF 开发环境配置
+构建：在已激活 ESP-IDF v5.5.6 的终端进入本目录运行 `idf.py build`。主机回归：`python3 tests/test_inventory_model.py` 与 `python3 tests/test_menu_model.py`（后者读取 `IDF_PATH` 下的 cJSON 源码）。
 
-## 可修改项
-
-如需切换为其他 LVGL 官方示例，可修改 `main/main.c` 中的演示函数，例如：
-
-- `lv_demo_stress()`
-- `lv_demo_benchmark()`
-- `lv_demo_music()`
-- `lv_demo_widgets()`
-
-## 构建与烧录
-
-1. 在当前目录执行 `idf.py set-target esp32s3`
-2. 执行 `idf.py -p PORT flash monitor`
-
-## 运行现象
-
-- 屏幕显示 LVGL 官方 Widgets 演示界面
-- 触摸屏可直接操作界面中的控件
-
-## 实现说明
-
-- 保留 `7B` 原有 `rgb_lcd_port` 和 `gt911/touch` 硬件链路
-- 移除旧 `LVGL8 lvgl_port` 组件
-- 主流程改为 `LVGL 9 + esp_lvgl_adapter`
-
-## 参考
-
-- ESP-IDF 入门说明：<https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/get-started/>
-- LVGL 文档：<https://docs.lvgl.io/>
+编译、烧录、真机测试和用户验收分别记录。每次烧录须等待用户明确说“开始烧录”，并再次核对目标板、串口、固件路线、Flash 大小、分区和 PSRAM；本次实现本身不授权烧录。不得整片擦除或修改照片分区。

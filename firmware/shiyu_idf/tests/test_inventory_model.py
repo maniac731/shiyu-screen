@@ -15,7 +15,7 @@ cJSON *cJSON_GetObjectItemCaseSensitive(const cJSON*,const char*); int cJSON_IsS
 #define MALLOC_CAP_8BIT 2
 #define heap_caps_malloc(n,c) malloc(n)
 #define heap_caps_calloc(n,s,c) calloc(n,s)
-''','esp_log.h':'#define ESP_LOGI(...) ((void)0)\n','freertos/FreeRTOS.h':'#define portMAX_DELAY 0\n','freertos/semphr.h':'''typedef int SemaphoreHandle_t;
+''','esp_log.h':'#define ESP_LOGI(...) ((void)0)\n#define ESP_LOGE(...) ((void)0)\n','freertos/FreeRTOS.h':'#define portMAX_DELAY 0\n','freertos/semphr.h':'''typedef int SemaphoreHandle_t;
 #define xSemaphoreTake(...) ((void)0)
 #define xSemaphoreGive(...) ((void)0)
 #define xSemaphoreCreateMutex() 1
@@ -32,6 +32,12 @@ for name,content in files.items():
 source=Path(__file__).resolve().parents[1]/'main'/'inventory_model.c'
 (root/'test.c').write_text('''#include <assert.h>
 #include "'''+str(source)+'''"
+static bool persisted_block;
+bool cache_access_blocked(const char *name){(void)name;return persisted_block;}
+bool cache_access_write(const char *name,bool value){(void)name;persisted_block=value;return true;}
+int nvs_open(const char *n,int mode,nvs_handle_t *h){(void)n;(void)mode;*h=0;return 0;}
+int nvs_get_u32(nvs_handle_t h,const char*k,unsigned *v){(void)h;(void)k;(void)v;return 1;}
+void nvs_close(nvs_handle_t h){(void)h;}
 int main(int argc,char **argv) {
  assert(date_valid("2024-02-29")&&!date_valid("2025-02-29")&&!date_valid("2026-13-01")&&!date_valid("2026-01-00")&&date_valid(""));
  s_data=calloc(1,sizeof(*s_data));s_available=true;s_data->count=4;
@@ -55,7 +61,10 @@ int main(int argc,char **argv) {
  uint32_t h=2166136261U;unsigned char *bytes=(void*)&old;for(size_t i=0;i<offsetof(legacy_snapshot_t,checksum);i++)h=(h^bytes[i])*16777619U;old.checksum=h;
  assert(argc==2);paths[0]=argv[1];FILE*f=fopen(paths[0],"wb");assert(f);assert(fwrite(&old,1,sizeof(old),f)==sizeof(old));fclose(f);
  snapshot_t *loaded=calloc(1,sizeof(*loaded));assert(read_slot(0,loaded));assert(loaded->schema==2&&loaded->generation==7&&loaded->count==1&&!strcmp(loaded->rows[0].quantity,"1.250")&&!loaded->rows[0].expires_on[0]);
- puts("PASS dates, aggregation, milli totals, sorting, schema1 cache migration");return 0;
+ free(s_data);s_data=loaded;inventory_model_identity(old.device);assert(s_available);
+ inventory_model_connection(false,true);assert(!persisted_block);free(s_data);assert(inventory_model_init());inventory_model_identity(old.device);assert(s_available);
+ inventory_model_connection(false,false);assert(persisted_block&&!s_available);free(s_data);assert(inventory_model_init());inventory_model_identity(old.device);assert(!s_available);
+ puts("PASS dates, aggregation, milli totals, sorting, schema1 cache migration, offline reboot, revoked reboot");return 0;
 }
 ''')
 subprocess.run(['cc','-I'+str(root),'-ffunction-sections','-fdata-sections',str(root/'test.c'),*(['-Wl,-dead_strip'] if sys.platform=='darwin' else ['-Wl,--gc-sections']),'-lm','-o',str(root/'test')],check=True)

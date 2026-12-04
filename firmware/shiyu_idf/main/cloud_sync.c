@@ -18,6 +18,7 @@
 #include "cJSON.h"
 #include "photo_storage.h"
 #include "inventory_model.h"
+#include "menu_model.h"
 #include "ui_controller.h"
 
 #define API "https://lkewydexsjjntydpbzri.supabase.co/functions/v1/device-api"
@@ -46,7 +47,10 @@ static void status(const char *text, const char *url)
         esp_lv_adapter_unlock();
     }
 }
-void cloud_sync_request_pairing(void) { if (s_task) xTaskNotifyGive(s_task); }
+#define WAKE_PAIR 1U
+#define WAKE_DETAIL 2U
+void cloud_sync_request_pairing(void) { if (s_task) xTaskNotify(s_task,WAKE_PAIR,eSetBits); }
+void cloud_sync_request_menu_detail(const char *id) { menu_model_request(id); if(s_task)xTaskNotify(s_task,WAKE_DETAIL,eSetBits); }
 
 static bool online(void)
 {
@@ -71,14 +75,14 @@ static cJSON *request_photo(const char *action, const char *photo_id, int *http_
 {
     char body[128];
     snprintf(body, sizeof(body), "{\"action\":\"%s\",\"%s\":\"%s\"}", action,
-             !strcmp(action,"inventory")?"known_revision":"photo_id", photo_id ? photo_id : "");
+             (!strcmp(action,"inventory")||!strcmp(action,"menu"))?"known_revision":!strcmp(action,"menu_detail")?"recipe_id":"photo_id", photo_id ? photo_id : "");
     esp_http_client_handle_t http = client(API);
     if (!http) return NULL;
     esp_http_client_set_method(http, HTTP_METHOD_POST);
     esp_http_client_set_header(http, "Content-Type", "application/json");
     esp_http_client_set_header(http, "X-Device-Id", s_credentials.id);
     esp_http_client_set_header(http, "X-Device-Secret", s_credentials.secret);
-    const int limit = !strcmp(action,"inventory") ? INVENTORY_RESPONSE_MAX : 4096;
+    const int limit = !strcmp(action,"inventory") ? INVENTORY_RESPONSE_MAX : !strcmp(action,"menu") ? MENU_RESPONSE_MAX : !strcmp(action,"menu_detail") ? MENU_DETAIL_RESPONSE_MAX : 4096;
     char *response = heap_caps_malloc(limit+1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     memory("before-api");
     cJSON *json = NULL;
@@ -127,6 +131,16 @@ static bool download(const char *url)
     return ok;
 }
 
+static void service_menu_detail(void)
+{
+    char id[37];unsigned generation;
+    if(!menu_model_pending(id,&generation))return;
+    int code=0;cJSON *j=request_photo("menu_detail",id,&code);
+    if(!j||!menu_model_accept_detail(j,id,generation))menu_model_detail_failed(generation,code);
+    if(code==403){menu_model_connection(false,false);inventory_model_connection(false,false);}
+    cJSON_Delete(j);
+}
+
 static void clock_synced(struct timeval *tv)
 {
     (void)tv;
@@ -137,15 +151,16 @@ static void worker(void *arg)
     (void)arg; bool enrolled=false, revoked=false, want_pair=false; time_t pairing_deadline=0; char binding_url[256]="";
     bool clock_started=false;
     while(true) {
-        bool pair_requested=ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(15000))>0;
+        uint32_t wake=0; xTaskNotifyWait(0,UINT32_MAX,&wake,pdMS_TO_TICKS(15000));
+        bool pair_requested=(wake&WAKE_PAIR)!=0;
         want_pair = want_pair || pair_requested;
         if (binding_url[0] && time(NULL) >= pairing_deadline) {
             binding_url[0] = 0;
             want_pair = true;
             status("QR expired - waiting for refresh",NULL);
         }
-        if(revoked){inventory_model_connection(false,false);status("Device disabled",NULL);continue;}
-        if(!online()){inventory_model_connection(false,true);status("Waiting for Wi-Fi",NULL);continue;}
+        if(revoked){inventory_model_connection(false,false);menu_model_connection(false,false);status("Device disabled",NULL);continue;}
+        if(!online()){inventory_model_connection(false,true);menu_model_connection(false,true);status("Waiting for Wi-Fi",NULL);continue;}
         if(!clock_started) {
             esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
             esp_sntp_setservername(0,"ntp.aliyun.com");
@@ -158,10 +173,10 @@ static void worker(void *arg)
         int code=0;
         if(!enrolled){cJSON *result=request("enroll",&code);if(!result){status("Cloud unavailable - retrying",NULL);continue;}enrolled=true;cJSON_Delete(result);}
         cJSON *state=request("status",&code);
-        if(!state){if(code==403){revoked=true;status("Device disabled",NULL);}else status("Cloud unavailable - retrying",NULL);continue;}
+        if(!state){if(code==403){revoked=true;inventory_model_connection(false,false);menu_model_connection(false,false);status("Device disabled",NULL);}else status("Cloud unavailable - retrying",NULL);continue;}
         bool bound=!strcmp(string(state,"state"),"bound");cJSON_Delete(state);
         if(!bound){
-            inventory_model_connection(false,false);
+            inventory_model_connection(false,false);menu_model_connection(false,false);
             if(want_pair) {
                 binding_url[0] = 0;
                 status("Preparing fresh QR",NULL);
@@ -179,8 +194,25 @@ static void worker(void *arg)
         binding_url[0]=0;status("Kitchen bound - syncing",NULL);
         char revision[65]; inventory_model_revision(revision);
         cJSON *stock=request_photo("inventory",revision,&code);
-        if(!stock || !inventory_model_accept(stock)) inventory_model_connection(false,true);
+        bool inventory_accepted=stock&&inventory_model_accept(stock);
         cJSON_Delete(stock);
+        if(code==403){revoked=true;inventory_model_connection(false,false);menu_model_connection(false,false);continue;}
+        if(!inventory_accepted) {
+            inventory_model_connection(false,true);
+            menu_model_connection(false,true);
+            status("Inventory unavailable - keeping cache",NULL);
+            continue;
+        }
+        char household[37];inventory_model_household(household);
+        menu_model_bind_household(household);
+        /* Detail/menu reads require this cycle's validated inventory identity. */
+        service_menu_detail();
+        menu_model_revision(revision);
+        cJSON *menu=request_photo("menu",revision,&code);
+        if(!menu||!menu_model_accept(menu))menu_model_connection(false,code!=403);
+        cJSON_Delete(menu);
+        if(code==403){revoked=true;inventory_model_connection(false,false);menu_model_connection(false,false);continue;}
+        service_menu_detail();
         cJSON *manifest=request("album",&code);
         if(!manifest){status("Sync unavailable - keeping photos",NULL);continue;}
         cJSON *photos=cJSON_GetObjectItemCaseSensitive(manifest,"photos");
@@ -190,6 +222,7 @@ static void worker(void *arg)
         if(count && !photo_storage_reconcile(ids,count)){status("Cache save failed",NULL);cJSON_Delete(manifest);continue;}
         bool capacity_limited=false,download_failed=false;
         cJSON_ArrayForEach(photo,photos){
+            service_menu_detail();
             const char *id=string(photo,"id");
             if(strlen(id)!=36||photo_storage_contains(id))continue;
             cJSON *size=cJSON_GetObjectItemCaseSensitive(photo,"bytes");
@@ -227,5 +260,6 @@ esp_err_t cloud_sync_init(void)
     }else if(err==ESP_OK && (size!=sizeof(s_credentials)||s_credentials.version!=1||s_credentials.id[36]||s_credentials.secret[64]))err=ESP_ERR_INVALID_STATE;
     nvs_close(nvs);if(err!=ESP_OK)return err;
     inventory_model_identity(s_credentials.id);
+    menu_model_identity(s_credentials.id);
     return xTaskCreateWithCaps(worker,"cloud_sync",8192,NULL,3,&s_task,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT)==pdPASS?ESP_OK:ESP_ERR_NO_MEM;
 }

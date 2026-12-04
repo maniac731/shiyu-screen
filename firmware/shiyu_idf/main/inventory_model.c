@@ -1,10 +1,12 @@
 #include "inventory_model.h"
+#include "cache_access.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <stddef.h>
 #include <math.h>
+#include <errno.h>
 #include <time.h>
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -39,7 +41,7 @@ typedef struct {
 static snapshot_t *s_data;
 static SemaphoreHandle_t s_lock;
 static char s_device[37];
-static bool s_available, s_online;
+static bool s_available, s_online, s_blocked;
 static unsigned s_serial;
 static time_t s_contact;
 static unsigned s_slot;
@@ -128,6 +130,8 @@ static bool read_slot(unsigned slot, snapshot_t *s)
 }
 bool inventory_model_init(void)
 {
+    s_blocked=cache_access_blocked("inventory");
+    s_available=false; s_online=false;
     s_lock=xSemaphoreCreateMutex();
     s_data=heap_caps_calloc(1,sizeof(*s_data),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
     snapshot_t *candidate=heap_caps_malloc(sizeof(*candidate),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
@@ -149,7 +153,7 @@ void inventory_model_identity(const char *device)
 {
     xSemaphoreTake(s_lock,portMAX_DELAY);
     strlcpy(s_device,device,sizeof(s_device));
-    s_available=s_data->schema==2 && !strcmp(s_data->device,s_device);
+    s_available=!s_blocked && s_data->schema==2 && !strcmp(s_data->device,s_device);
     s_serial++;
     xSemaphoreGive(s_lock);
 }
@@ -158,8 +162,14 @@ void inventory_model_connection(bool online, bool available)
     xSemaphoreTake(s_lock,portMAX_DELAY);
     if(s_online!=online || (!available&&s_available)) s_serial++;
     s_online=online;
-    if(!available) s_available=false;
+    bool invalidate=!available&&!s_blocked;
+    if(!available) {s_available=false;s_blocked=true;}
     xSemaphoreGive(s_lock);
+    if(invalidate && !cache_access_write("inventory",true)) {
+        /* Prevent an old permitted cache from surviving a failed marker write. */
+        for(unsigned i=0;i<2;i++) if(remove(paths[i]) && errno!=ENOENT)
+            ESP_LOGE("inventory","Unable to invalidate cache slot %u",i);
+    }
 }
 void inventory_model_revision(char revision[65])
 {
@@ -249,12 +259,12 @@ bool inventory_model_accept(const cJSON *json)
     }
     if(ok) {
         nvs_handle_t n; ok=nvs_open("inventory",NVS_READWRITE,&n)==ESP_OK;
-        if(ok) { esp_err_t e=nvs_set_u32(n,"active",slot); if(e==ESP_OK)e=nvs_commit(n); nvs_close(n); ok=e==ESP_OK; }
+        if(ok) { esp_err_t e=nvs_set_u32(n,"active",slot); if(e==ESP_OK)e=nvs_set_u32(n,"blocked",0); if(e==ESP_OK)e=nvs_commit(n); nvs_close(n); ok=e==ESP_OK; }
     }
     if(ok) {
         xSemaphoreTake(s_lock,portMAX_DELAY);
         snapshot_t *old=s_data; s_data=next; s_slot=slot;
-        s_available=true; s_online=true; s_contact=time(NULL); s_serial++;
+        s_blocked=false; s_available=true; s_online=true; s_contact=time(NULL); s_serial++;
         xSemaphoreGive(s_lock); free(old);
         ESP_LOGI("inventory","Snapshot committed count=%u",(unsigned)next->count);
     } else free(next);
@@ -294,4 +304,11 @@ unsigned inventory_model_group_batches(const char *name,const char *unit,invento
     for(unsigned i=0;s_available&&i<s_data->count&&n<capacity;i++) if(same_group(&key,&s_data->rows[i])) rows[n++]=s_data->rows[i];
     for(unsigned i=1;i<n;i++) {inventory_row_t current=rows[i];unsigned j=i;while(j&&expiry_compare(current.expires_on,rows[j-1].expires_on)<0) {rows[j]=rows[j-1];j--;}rows[j]=current;}
     xSemaphoreGive(s_lock);return n;
+}
+
+void inventory_model_household(char household[37])
+{
+    xSemaphoreTake(s_lock,portMAX_DELAY);
+    strlcpy(household,s_available?s_data->household:"",37);
+    xSemaphoreGive(s_lock);
 }

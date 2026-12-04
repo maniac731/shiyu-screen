@@ -3,6 +3,7 @@
 #include "photo_storage.h"
 #include "carousel_settings.h"
 #include "inventory_model.h"
+#include "menu_model.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -90,7 +91,6 @@ typedef enum { MODE_ACTIVE, MODE_AMBIENT } app_mode_t;
 typedef enum {
     SCREEN_HOME,
     SCREEN_INVENTORY,
-    SCREEN_FOOD_DETAIL,
     SCREEN_MEAL,
     SCREEN_SETTINGS,
     SCREEN_NETWORK,
@@ -100,7 +100,6 @@ typedef struct {
     active_screen_t active_screen;
     lv_obj_t *home;
     lv_obj_t *inventory;
-    lv_obj_t *food_detail;
     lv_obj_t *meal;
     lv_obj_t *settings;
     lv_obj_t *ambient;
@@ -136,7 +135,18 @@ static lv_obj_t *s_stock_count, *s_stock_list, *s_stock_page_label, *s_stock_pre
 static inventory_row_t *s_stock_rows;
 static inventory_row_t *s_detail_rows;
 static unsigned s_stock_page, s_stock_rows_count;
-static lv_obj_t *s_home_names[4], *s_home_quantities[4], *s_home_status, *s_home_clock, *s_home_date;
+static lv_obj_t *s_home_names[3], *s_home_dates[3], *s_home_status;
+static lv_obj_t *s_modal,*s_menu_list,*s_menu_page_label,*s_menu_status;
+static lv_obj_t *s_home_meal_names[2],*s_home_meal_use[2];
+static menu_dish_t *s_dish;
+static unsigned s_menu_page;
+static unsigned s_home_stock_indices[3];
+static lv_obj_t *s_menu_previous,*s_menu_next;
+static char s_menu_selected[37];
+static int s_modal_kind;
+static void close_detail(void);
+static void refresh_menu_ui(bool force);
+static void create_detail_modal(void);
 #define STOCK_PAGE_SIZE 6U
 static char s_stock_selected_name[121], s_stock_selected_unit[25];
 static void refresh_inventory_ui(bool force);
@@ -162,6 +172,7 @@ static void initialize_ui_fonts(void)
         uint32_t codepoint;
     } keyboard_symbols[] = {
         {"left", 0xF053},
+        {"close", 0xF00D},
         {"eye-open", 0xF06E},
         {"eye-close", 0xF070},
         {"backspace", 0xF55A},
@@ -197,7 +208,6 @@ static void initialize_ui_fonts(void)
 }
 
 static void create_inventory(void);
-static void create_food_detail(void);
 static void create_meal(void);
 static void create_network(void);
 static void show_network_scan_view(const char *message);
@@ -279,8 +289,6 @@ static lv_obj_t *get_active_screen(active_screen_t screen)
             return s_ui.home;
         case SCREEN_INVENTORY:
             return s_ui.inventory;
-        case SCREEN_FOOD_DETAIL:
-            return s_ui.food_detail;
         case SCREEN_MEAL:
             return s_ui.meal;
         case SCREEN_SETTINGS:
@@ -297,9 +305,6 @@ static void ensure_active_screen(active_screen_t screen)
     switch (screen) {
         case SCREEN_INVENTORY:
             if (s_ui.inventory == NULL) create_inventory();
-            break;
-        case SCREEN_FOOD_DETAIL:
-            if (s_ui.food_detail == NULL) create_food_detail();
             break;
         case SCREEN_MEAL:
             if (s_ui.meal == NULL) create_meal();
@@ -323,16 +328,10 @@ static void release_transient_screen(active_screen_t screen)
             s_ui.inventory_milk = NULL;
             s_stock_list = NULL; s_stock_page_label = NULL; s_stock_previous=NULL; s_stock_next=NULL;
             break;
-        case SCREEN_FOOD_DETAIL:
-            object = s_ui.food_detail;
-            s_ui.food_detail = NULL;
-            s_ui.food_detail_name = NULL;
-            s_ui.food_detail_quantity = NULL;
-            s_ui.food_detail_status = NULL;
-            break;
         case SCREEN_MEAL:
             object = s_ui.meal;
             s_ui.meal = NULL;
+            s_menu_list=NULL;s_menu_page_label=NULL;s_menu_status=NULL;s_menu_previous=NULL;s_menu_next=NULL;
             break;
         case SCREEN_NETWORK:
             object = s_ui.network;
@@ -365,8 +364,6 @@ static const char *get_active_screen_name(active_screen_t screen)
             return "HOME";
         case SCREEN_INVENTORY:
             return "INVENTORY";
-        case SCREEN_FOOD_DETAIL:
-            return "FOOD_DETAIL";
         case SCREEN_MEAL:
             return "MEAL";
         case SCREEN_SETTINGS:
@@ -381,11 +378,12 @@ static const char *get_active_screen_name(active_screen_t screen)
 static bool active_screen_allows_ambient(active_screen_t screen)
 {
     return screen == SCREEN_HOME || screen == SCREEN_INVENTORY ||
-           screen == SCREEN_FOOD_DETAIL || screen == SCREEN_MEAL;
+           screen == SCREEN_MEAL;
 }
 
 static void show_active(active_screen_t screen)
 {
+    close_detail();
     app_mode_t previous_mode = s_ui.mode;
     active_screen_t previous_screen = s_ui.active_screen;
     ensure_active_screen(screen);
@@ -402,6 +400,7 @@ static void show_active(active_screen_t screen)
 
 static void show_ambient(void)
 {
+    close_detail();
     app_mode_t previous_mode = s_ui.mode;
     active_screen_t previous_screen = s_ui.active_screen;
     log_memory("before-ambient-load");
@@ -421,13 +420,6 @@ static void on_settings(lv_event_t *event)
 static void on_back_home(lv_event_t *event)
 {
     if (lv_event_get_code(event) == LV_EVENT_CLICKED) show_active(SCREEN_HOME);
-}
-
-static void on_back_inventory(lv_event_t *event)
-{
-    if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
-        show_inventory(s_ui.inventory_expiry_only);
-    }
 }
 
 static void show_inventory(bool expiry_only)
@@ -451,9 +443,9 @@ static void on_food_detail(lv_event_t *event)
     if (!s_stock_rows || index>=s_stock_rows_count) return;
     strlcpy(s_stock_selected_name,s_stock_rows[index].name,sizeof(s_stock_selected_name));
     strlcpy(s_stock_selected_unit,s_stock_rows[index].unit,sizeof(s_stock_selected_unit));
-    ensure_active_screen(SCREEN_FOOD_DETAIL);
+    create_detail_modal();
+    s_modal_kind=1;
     refresh_inventory_ui(true);
-    show_active(SCREEN_FOOD_DETAIL);
 }
 
 static void on_ambient(lv_event_t *event)
@@ -610,14 +602,8 @@ static void on_state_timer(lv_timer_t *timer)
 {
     LV_UNUSED(timer);
     refresh_inventory_ui(false);
-    static time_t shown_minute=-1;
-    time_t now=time(NULL);
-    if(s_home_clock && now>=1700000000 && now/60!=shown_minute) {
-        shown_minute=now/60;
-        time_t china_time=now+8*3600; struct tm local; gmtime_r(&china_time,&local);
-        char text[48];strftime(text,sizeof(text),"%H:%M",&local);lv_label_set_text(s_home_clock,text);
-        snprintf(text,sizeof(text),"%d月%d日",local.tm_mon+1,local.tm_mday);lv_label_set_text(s_home_date,text);
-    }
+    refresh_menu_ui(false);
+
     if(s_carousel_status && s_carousel_save_requested){int result=carousel_settings_result();lv_label_set_text(s_carousel_status,result==2?"正在保存":result==1?"已保存":result<0?"保存失败，保留原设置":"请输入 5–300 秒，点击保存生效");}
     if(s_ui.mode==MODE_AMBIENT&&photo_storage_count()>=2&&lv_tick_elaps(s_carousel_tick)>=carousel_settings_seconds()*1000){char path[64];if(photo_storage_snapshot(path,sizeof(path),true)) {
         shiyu_ui_set_ambient_photo(path);
@@ -629,33 +615,69 @@ static void on_state_timer(lv_timer_t *timer)
     }
 }
 
-static void create_home(void)
-{
-    s_ui.home = lv_obj_create(NULL);
-    prepare_screen(s_ui.home, SHIYU_COLOR_BACKGROUND);
-    make_label(s_ui.home, "食愈", 36, 33, SHIYU_COLOR_PRIMARY, UI_FONT_TITLE);
-    s_home_status=make_label(s_ui.home,"等待同步",640,44,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+static void on_menu(lv_event_t *e) {
+    if(lv_event_get_code(e)==LV_EVENT_CLICKED) {
+        show_active(SCREEN_MEAL);
+        refresh_menu_ui(true);
+    }
+}
+static void on_home_stock(lv_event_t *e) {
+    unsigned i=(unsigned)(uintptr_t)lv_event_get_user_data(e);
+    inventory_row_t row;
+    if(!inventory_model_row(s_home_stock_indices[i],&row))return;
+    strlcpy(s_stock_selected_name,row.name,sizeof(s_stock_selected_name));
+    strlcpy(s_stock_selected_unit,row.unit,sizeof(s_stock_selected_unit));
+    create_detail_modal();
+    s_modal_kind=1;
+    refresh_inventory_ui(true);
+}
+static void on_dish(lv_event_t *e) {
+    const char *id=lv_event_get_user_data(e);
+    if(!id||!*id)return;
+    strlcpy(s_menu_selected,id,37);
+    create_detail_modal();
+    s_modal_kind=2;
+    cloud_sync_request_menu_detail(id);
+    refresh_menu_ui(true);
+}
+static char s_home_dish_ids[2][37],s_menu_ids[6][37];
+static void create_home(void) {
+    s_ui.home=lv_obj_create(NULL);
+    prepare_screen(s_ui.home,SHIYU_COLOR_BACKGROUND);
+    make_label(s_ui.home,"食愈",36,33,SHIYU_COLOR_PRIMARY,UI_FONT_TITLE);
+    s_home_status=make_label(s_ui.home,"等待同步",530,42,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     lv_obj_t *button=make_button(s_ui.home,928,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_SETTINGS);
     lv_obj_add_event_cb(button,on_settings,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *stock=make_card(s_ui.home,36,102,608,434,SHIYU_COLOR_SURFACE);
-    make_label(stock,"厨房库存",24,22,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    s_stock_count=make_label(stock,"—",420,22,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
-    for(unsigned i=0;i<4;++i) {
-        s_home_names[i]=make_label(stock,"",24,86+i*65,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-        lv_obj_set_width(s_home_names[i],220); lv_label_set_long_mode(s_home_names[i],LV_LABEL_LONG_DOT);
-        s_home_quantities[i]=make_label(stock,"",246,86+i*65,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
-        lv_obj_set_size(s_home_quantities[i],338,60);lv_obj_set_style_text_align(s_home_quantities[i],LV_TEXT_ALIGN_RIGHT,0);
-        lv_label_set_long_mode(s_home_quantities[i],LV_LABEL_LONG_DOT);
+    lv_obj_t *meals=make_card(s_ui.home,36,102,536,434,SHIYU_COLOR_SURFACE);
+    make_label(meals,"今天吃什么",24,22,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    for(unsigned i=0;i<2;i++) {
+        lv_obj_t *row=make_card(meals,16,76+i*124,504,112,SHIYU_COLOR_BACKGROUND);
+        lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(row,on_dish,LV_EVENT_CLICKED,s_home_dish_ids[i]);
+        s_home_meal_names[i]=make_label(row,"",16,18,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+        lv_obj_set_width(s_home_meal_names[i],330);
+        lv_label_set_long_mode(s_home_meal_names[i],LV_LABEL_LONG_DOT);
+        make_label(row,"查看详情",360,18,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        s_home_meal_use[i]=make_label(row,"",16,64,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        lv_obj_set_width(s_home_meal_use[i],470);
+        lv_label_set_long_mode(s_home_meal_use[i],LV_LABEL_LONG_DOT);
     }
-    button=make_button(stock,16,356,576,62,SHIYU_COLOR_ACCENT,"查看全部  >");
+    button=make_button(meals,16,356,504,62,SHIYU_COLOR_ACCENT,"查看全部菜单  >");
+    lv_obj_add_event_cb(button,on_menu,LV_EVENT_CLICKED,NULL);
+    lv_obj_t *stock=make_card(s_ui.home,596,102,392,434,SHIYU_COLOR_SURFACE);
+    make_label(stock,"先吃这些",24,22,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    s_stock_count=make_label(stock,"",280,22,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+    for(unsigned i=0;i<3;i++) {
+        lv_obj_t *row=make_card(stock,12,76+i*84,368,80,SHIYU_COLOR_SURFACE);
+        lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(row,on_home_stock,LV_EVENT_CLICKED,(void *)(uintptr_t)i);
+        s_home_names[i]=make_label(row,"",12,8,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+        lv_obj_set_width(s_home_names[i],340);
+        lv_label_set_long_mode(s_home_names[i],LV_LABEL_LONG_DOT);
+        s_home_dates[i]=make_label(row,"",12,42,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+    }
+    button=make_button(stock,16,356,360,62,SHIYU_COLOR_ACCENT,"查看全部库存  >");
     lv_obj_add_event_cb(button,on_inventory,LV_EVENT_CLICKED,NULL);
-    lv_obj_t *clock=make_card(s_ui.home,668,102,320,206,0xE9EDDF);
-    s_home_clock=make_label(clock,"--:--",32,36,SHIYU_COLOR_PRIMARY,&lv_font_montserrat_48);
-    s_home_date=make_label(clock,"等待网络校时",24,132,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
-    lv_obj_t *hint=make_card(s_ui.home,668,328,320,208,SHIYU_COLOR_ACCENT);
-    make_label(hint,"手机记录，家人共享",24,30,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    make_label(hint,"添加食材、调整数量\n都在手机完成",24,94,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
-    make_label(s_ui.home,"轻触查看库存 · 片刻后回到照片",36,556,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
 }
 
 static void stock_page_change(lv_event_t *event)
@@ -680,16 +702,32 @@ static void stock_quantity(char *out, size_t capacity, const inventory_row_t *ro
     snprintf(out,capacity,"%s %s",number,row->unit);
 }
 
-static const char *stock_expiry_status(const char *date,time_t day)
+static int64_t stock_days_remaining(const char *date,time_t day)
 {
-    if(!*date) return "未填日期";
-    if(day<0) return "";
     int y=atoi(date),m=atoi(date+5),d=atoi(date+8);
     y-=m<=2;int era=y/400;unsigned yoe=(unsigned)(y-era*400);
     unsigned doy=(153*(m+(m>2?-3:9))+2)/5+d-1;
     int64_t target=(int64_t)era*146097+yoe*365+yoe/4-yoe/100+doy-719468;
-    int64_t remaining=target-day;
-    return remaining<0?"已过填写日期":remaining==0?"今天到期":remaining<=3?"临近到期":"";
+    return target-day;
+}
+static const char *stock_expiry_status(const char *date,time_t day)
+{
+    static char text[64];
+    if(!*date || day<0) return "";
+    int64_t remaining=stock_days_remaining(date,day);
+    if(remaining<0) {snprintf(text,sizeof(text),"已过期%ld天",(long)-remaining);return text;}
+    return remaining==0?"今天到期":remaining==1?"明天到期":remaining<=3?"临近到期":"";
+}
+static void stock_home_date(char *out,size_t capacity,const inventory_row_t *row,time_t day)
+{
+    out[0]=0;
+    if(!*row->expires_on) return;
+    if(day<0) {strlcpy(out,row->expires_on,capacity);return;}
+    int64_t remaining=stock_days_remaining(row->expires_on,day);
+    if(remaining<0) snprintf(out,capacity,"已过期%ld天",(long)-remaining);
+    else if(remaining==0) strlcpy(out,"今天到期",capacity);
+    else if(remaining==1) strlcpy(out,"明天到期",capacity);
+    else snprintf(out,capacity,"还有 %ld 天",(long)remaining);
 }
 static void stock_date_line(char *out,size_t capacity,const inventory_row_t *row,time_t day)
 {
@@ -711,15 +749,21 @@ static void refresh_inventory_ui(bool force)
     if(s_stock_count) {
         if(known) lv_label_set_text_fmt(s_stock_count,"%u 种",count);
         else lv_label_set_text(s_stock_count,"—");
-        lv_label_set_text(s_home_status,!known?"等待库存同步":online?"已同步":"离线 · 上次库存");
-        inventory_row_t preview; char quantity[160];
-        for(unsigned i=0;i<4;++i) {
-            bool found=known && inventory_model_row(i,&preview);
-            lv_label_set_text(s_home_names[i],found?preview.name:i==0?(known?"暂无食材，请在手机添加":"等待厨房库存同步"):"");
-            if(found) {stock_quantity(quantity,sizeof(quantity),&preview);
-                if(preview.batches>1) {size_t used=strlen(quantity);snprintf(quantity+used,sizeof(quantity)-used," · %u 批",preview.batches);}}
-            if(found) {size_t used=strlen(quantity);quantity[used++]='\n';stock_date_line(quantity+used,sizeof(quantity)-used,&preview,day);}
-            lv_label_set_text(s_home_quantities[i],found?quantity:"");
+        inventory_row_t preview; char date_text[64];
+        unsigned candidate=0;
+        for(unsigned i=0;i<3;++i) {
+            bool found=false;
+            while(known && inventory_model_row(candidate,&preview)) {
+                unsigned selected=candidate++;
+                if(*preview.expires_on && (day<0 || stock_days_remaining(preview.expires_on,day)<=3)) {
+                    s_home_stock_indices[i]=selected;found=true;break;
+                }
+            }
+            if(!found)s_home_stock_indices[i]=INVENTORY_LIMIT;
+            lv_label_set_text(s_home_names[i],found?preview.name:i==0?(known?"暂无临期食材":"等待厨房库存同步"):"");
+            date_text[0]=0;
+            if(found) stock_home_date(date_text,sizeof(date_text),&preview,day);
+            lv_label_set_text(s_home_dates[i],date_text);
         }
     }
     if(s_ui.inventory && s_stock_list && s_stock_rows) {
@@ -745,7 +789,7 @@ static void refresh_inventory_ui(bool force)
         if((s_stock_page+1)*STOCK_PAGE_SIZE>=count) lv_obj_add_state(s_stock_next,LV_STATE_DISABLED); else lv_obj_remove_state(s_stock_next,LV_STATE_DISABLED);
         lv_label_set_text_fmt(s_stock_page_label,"%u / %u",s_stock_page+1,count?(count+STOCK_PAGE_SIZE-1)/STOCK_PAGE_SIZE:1);
     }
-    if(s_ui.food_detail) {
+    if(s_modal && s_modal_kind==1) {
         if(!s_detail_rows) s_detail_rows=heap_caps_calloc(INVENTORY_LIMIT,sizeof(*s_detail_rows),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
         unsigned batches=s_detail_rows?inventory_model_group_batches(s_stock_selected_name,s_stock_selected_unit,s_detail_rows,INVENTORY_LIMIT):0;
         if(batches || !s_detail_rows) {
@@ -793,60 +837,156 @@ static void create_inventory(void)
     refresh_inventory_ui(true);
 }
 
-static void create_food_detail(void)
-{
-    s_ui.food_detail=lv_obj_create(NULL);
-    prepare_screen(s_ui.food_detail,SHIYU_COLOR_BACKGROUND);
-    lv_obj_t *back=make_button(s_ui.food_detail,36,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_LEFT);
-    lv_obj_add_event_cb(back,on_back_inventory,LV_EVENT_CLICKED,NULL);
-    make_label(s_ui.food_detail,"食材详情",116,40,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    lv_obj_t *detail=make_card(s_ui.food_detail,36,102,952,366,SHIYU_COLOR_SURFACE);
-    s_ui.food_detail_name=make_label(detail,"",36,32,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    lv_obj_set_size(s_ui.food_detail_name,880,44);lv_label_set_long_mode(s_ui.food_detail_name,LV_LABEL_LONG_DOT);
-    lv_obj_t *batch_scroll=lv_obj_create(detail);
-    lv_obj_set_pos(batch_scroll,20,90);lv_obj_set_size(batch_scroll,910,210);
-    lv_obj_set_style_bg_opa(batch_scroll,LV_OPA_TRANSP,0);lv_obj_set_style_border_width(batch_scroll,0,0);
-    lv_obj_set_scroll_dir(batch_scroll,LV_DIR_VER);
-    lv_obj_set_style_pad_all(batch_scroll,0,0);
-    s_ui.food_detail_quantity=make_label(batch_scroll,"",8,8,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
-    lv_obj_set_width(s_ui.food_detail_quantity,880);
-    s_ui.food_detail_status=make_label(detail,"",36,318,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
-    make_label(s_ui.food_detail,"需要调整数量？请在手机厨房中编辑。",60,514,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+static void close_detail(void) {
+    if(!s_modal)return;
+    lv_obj_t *old=s_modal;
+    s_modal=NULL;
+    s_modal_kind=0;
+    s_ui.food_detail_name=NULL;
+    s_ui.food_detail_quantity=NULL;
+    s_ui.food_detail_status=NULL;
+    lv_obj_delete_async(old);
 }
-
-static void create_meal(void)
-{
-    s_ui.meal = lv_obj_create(NULL);
-    prepare_screen(s_ui.meal, SHIYU_COLOR_BACKGROUND);
-    lv_obj_t *back = make_button(s_ui.meal, 40, 32, 132, 56,
-                                 SHIYU_COLOR_SURFACE, "<  返回");
-    lv_obj_add_event_cb(back, on_back_home, LV_EVENT_CLICKED, NULL);
-    make_label(s_ui.meal, "今晚吃什么 [DEMO]", 48, 124,
-               SHIYU_COLOR_PRIMARY, UI_FONT_TITLE);
-
-    lv_obj_t *recommendation = make_card(s_ui.meal, 48, 194, 560, 286,
-                                         SHIYU_COLOR_SURFACE);
-    make_label(recommendation, "番茄炒蛋", 32, 28,
-               SHIYU_COLOR_PRIMARY, UI_FONT_TITLE);
-    make_label(recommendation, "[DEMO] 示例菜单，未接入库存匹配", 32, 86,
-               SHIYU_COLOR_SECONDARY, UI_FONT_BODY);
-    make_label(recommendation, "配一碗热米饭", 32, 142,
-               SHIYU_COLOR_PRIMARY, UI_FONT_BODY);
-    make_label(recommendation, "[DEMO]", 32, 220,
-               SHIYU_COLOR_SECONDARY, UI_FONT_BODY);
-
-    lv_obj_t *ingredients = make_card(s_ui.meal, 632, 194, 344, 286,
-                                      SHIYU_COLOR_ACCENT);
-    make_label(ingredients, "所需食材", 28, 28,
-               SHIYU_COLOR_PRIMARY, UI_FONT_TITLE);
-    make_label(ingredients, "番茄、蛋、米饭", 28, 92,
-               SHIYU_COLOR_PRIMARY, UI_FONT_BODY);
-    make_label(ingredients, "查看建议", 28, 196,
-               SHIYU_COLOR_SECONDARY, UI_FONT_BODY);
-    make_label(s_ui.meal, "60 秒无操作后进入环境模式", 48, 542,
-               SHIYU_COLOR_SECONDARY, UI_FONT_BODY);
-    ESP_LOGI(TAG, "Created transient MEAL");
-    log_memory("meal-created");
+static void dismiss_detail(lv_event_t *e) {
+    if(lv_event_get_target(e)==lv_event_get_current_target(e))close_detail();
+}
+static void create_detail_modal(void) {
+    close_detail();
+    s_modal=lv_obj_create(lv_layer_top());
+    lv_obj_set_size(s_modal,LV_PCT(100),LV_PCT(100));
+    lv_obj_center(s_modal);
+    lv_obj_set_style_bg_color(s_modal,lv_color_black(),0);
+    lv_obj_set_style_bg_opa(s_modal,LV_OPA_50,0);
+    lv_obj_set_style_border_width(s_modal,0,0);
+    lv_obj_set_style_pad_all(s_modal,0,0);
+    lv_obj_remove_flag(s_modal,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_event_cb(s_modal,dismiss_detail,LV_EVENT_CLICKED,NULL);
+    lv_obj_t *dialog=make_card(s_modal,0,0,820,470,SHIYU_COLOR_SURFACE);
+    lv_obj_set_size(dialog,LV_PCT(82),LV_PCT(80));
+    lv_obj_center(dialog);
+    lv_obj_remove_flag(dialog,LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_t *button=make_button(dialog,720,16,70,54,SHIYU_COLOR_ACCENT,LV_SYMBOL_CLOSE);
+    lv_obj_align(button,LV_ALIGN_TOP_RIGHT,-18,16);
+    lv_obj_add_event_cb(button,dismiss_detail,LV_EVENT_CLICKED,NULL);
+    s_ui.food_detail_name=make_label(dialog,"",28,26,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    lv_obj_set_width(s_ui.food_detail_name,680);
+    lv_label_set_long_mode(s_ui.food_detail_name,LV_LABEL_LONG_DOT);
+    lv_obj_t *scroll=lv_obj_create(dialog);
+    lv_obj_set_pos(scroll,24,92);
+    lv_obj_set_size(scroll,LV_PCT(94),LV_PCT(63));
+    lv_obj_set_style_bg_opa(scroll,LV_OPA_TRANSP,0);
+    lv_obj_set_style_border_width(scroll,0,0);
+    lv_obj_set_scroll_dir(scroll,LV_DIR_VER);
+    s_ui.food_detail_quantity=make_label(scroll,"",0,0,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    lv_obj_set_width(s_ui.food_detail_quantity,LV_PCT(98));
+    s_ui.food_detail_status=make_label(dialog,"",28,414,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+    lv_obj_align(s_ui.food_detail_status,LV_ALIGN_BOTTOM_LEFT,28,-22);
+}
+static void menu_page_change(lv_event_t *e) {
+    int step=(int)(intptr_t)lv_event_get_user_data(e);
+    unsigned n,sn;
+    bool on,current;
+    menu_model_meta(&n,&on,&sn,&current);
+    if(step<0&&s_menu_page)s_menu_page--;
+    if(step>0&&(s_menu_page+1)*6<n)s_menu_page++;
+    refresh_menu_ui(true);
+}
+static void create_meal(void) {
+    s_ui.meal=lv_obj_create(NULL);
+    prepare_screen(s_ui.meal,SHIYU_COLOR_BACKGROUND);
+    lv_obj_t *back=make_button(s_ui.meal,36,24,60,60,SHIYU_COLOR_SURFACE,LV_SYMBOL_LEFT);
+    lv_obj_add_event_cb(back,on_back_home,LV_EVENT_CLICKED,NULL);
+    make_label(s_ui.meal,"家庭菜单",116,40,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+    s_menu_status=make_label(s_ui.meal,"等待同步",390,40,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+    s_menu_list=make_card(s_ui.meal,36,102,952,396,SHIYU_COLOR_BACKGROUND);
+    s_menu_previous=back=make_button(s_ui.meal,36,520,170,56,SHIYU_COLOR_SURFACE,"<  上一页");
+    lv_obj_add_event_cb(back,menu_page_change,LV_EVENT_CLICKED,(void *)(intptr_t)-1);
+    s_menu_page_label=make_label(s_ui.meal,"1 / 1",460,534,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+    s_menu_next=back=make_button(s_ui.meal,818,520,170,56,SHIYU_COLOR_SURFACE,"下一页  >");
+    lv_obj_add_event_cb(back,menu_page_change,LV_EVENT_CLICKED,(void *)(intptr_t)1);
+}
+static void refresh_menu_ui(bool force) {
+    static unsigned previous=~0U,previous_stock=~0U;
+    static bool previous_current,previous_online;
+    unsigned n,sn,stock_count,stock_serial;
+    bool on,current,stock_online;
+    bool stock_known=inventory_model_meta(&stock_count,&stock_online,&stock_serial);
+    bool known=menu_model_meta(&n,&on,&sn,&current);
+    if(!force&&previous==sn&&previous_current==current&&previous_online==on&&previous_stock==stock_serial)return;
+    previous=sn;
+    previous_stock=stock_serial;
+    previous_current=current;
+    previous_online=on;
+    if(!s_dish)s_dish=heap_caps_calloc(1,sizeof(*s_dish),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(!s_dish)return;
+    const char *status=!known?"等待菜单同步":!on||!stock_online?"离线 · 上次推荐":!current||!stock_known?"上次推荐 · 更新中":"已同步";
+    lv_label_set_text(s_home_status,status);
+    for(unsigned i=0;i<2;i++) {
+        bool found=menu_model_recommendation(i,s_dish);
+        strlcpy(s_home_dish_ids[i],found?s_dish->id:"",37);
+        lv_label_set_text(s_home_meal_names[i],found?s_dish->name:i==0?(known?(n?"暂时没有食材齐备的菜":"请在手机添加家庭菜单"):"等待家庭菜单同步"):"");
+        char use[420]="";
+        unsigned count=0;
+        if(found)for(unsigned j=0;j<s_dish->count&&count<3;j++) {
+            size_t used=strlen(use);
+            snprintf(use+used,sizeof(use)-used,"%s%s",count?"、":"消耗 ",s_dish->ingredients[j].name);
+            count++;
+        }
+        lv_label_set_text(s_home_meal_use[i],use);
+    }
+    if(s_ui.meal&&s_menu_list) {
+        lv_label_set_text(s_menu_status,status);
+        if(s_menu_page*6>=n)s_menu_page=0;
+        lv_obj_clean(s_menu_list);
+        if(!n)make_label(s_menu_list,known?"暂无家庭菜单，请在手机添加":"等待家庭菜单同步",20,32,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        for(unsigned i=0;i<6;i++) {
+            menu_summary_t row;
+            if(!menu_model_row(s_menu_page*6+i,&row))break;
+            strlcpy(s_menu_ids[i],row.id,37);
+            lv_obj_t *card=make_card(s_menu_list,0,i*66,952,62,SHIYU_COLOR_SURFACE);
+            lv_obj_add_flag(card,LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(card,on_dish,LV_EVENT_CLICKED,s_menu_ids[i]);
+            lv_obj_t *name=make_label(card,row.name,24,18,SHIYU_COLOR_PRIMARY,UI_FONT_BODY);
+            lv_obj_set_width(name,600);
+            lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);
+            char info[80];
+            snprintf(info,sizeof(info),"食材 %u / %u",row.available_count,row.ingredient_count);
+            make_label(card,info,710,18,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
+        }
+        lv_label_set_text_fmt(s_menu_page_label,"%u / %u",s_menu_page+1,n?(n+5)/6:1);
+        if(!s_menu_page)lv_obj_add_state(s_menu_previous,LV_STATE_DISABLED);
+        else lv_obj_remove_state(s_menu_previous,LV_STATE_DISABLED);
+        if((s_menu_page+1)*6>=n)lv_obj_add_state(s_menu_next,LV_STATE_DISABLED);
+        else lv_obj_remove_state(s_menu_next,LV_STATE_DISABLED);
+    }
+    if(s_modal&&s_modal_kind==2) {
+        if(menu_model_detail(s_menu_selected,s_dish)) {
+            lv_label_set_text(s_ui.food_detail_name,s_dish->name);
+            char *body=heap_caps_calloc(10000,1,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+            if(body) {
+                size_t used=0;
+                for(unsigned i=0;i<s_dish->count;i++) {
+                    menu_ingredient_t *r=&s_dish->ingredients[i];
+                    char qty[80];
+                    if(r->quantity_known)snprintf(qty,sizeof(qty),"%.15g %s",r->quantity,r->unit);
+                    else snprintf(qty,sizeof(qty),"用量未填 %s",r->unit);
+                    int k=snprintf(body+used,10000-used,"%s · %s · %s\n",r->name,qty,r->available?"现有食材":"需要补充");
+                    if(k<0||(size_t)k>=10000-used)break;
+                    used+=k;
+                }
+                snprintf(body+used,10000-used,"\n%s",s_dish->notes);
+                lv_label_set_text(s_ui.food_detail_quantity,body);
+                free(body);
+            }
+            lv_label_set_text(s_ui.food_detail_status,status);
+        }
+        else {
+            int state=menu_model_detail_state(s_menu_selected);
+            lv_label_set_text(s_ui.food_detail_name,"菜品详情");
+            lv_label_set_text(s_ui.food_detail_quantity,state==404?"菜品已删除，请查看更新后的菜单":state<0?"暂时无法载入，请关闭后重试":on?"正在载入菜品详情":"离线，联网后重新打开查看详情");
+            lv_label_set_text(s_ui.food_detail_status,"");
+        }
+    }
 }
 
 static lv_obj_t *s_cloud_screen, *s_cloud_label, *s_cloud_qr;
@@ -1323,6 +1463,7 @@ void shiyu_ui_create(shiyu_ui_action_cb_t start_network_scan,
     create_settings();
     create_ambient();
     refresh_inventory_ui(true);
+    refresh_menu_ui(true);
     lv_timer_create(on_state_timer, SHIYU_STATE_CHECK_PERIOD_MS, NULL);
     show_active(SCREEN_HOME);
     log_memory("resident-ui-created");
