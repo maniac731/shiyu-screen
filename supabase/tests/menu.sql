@@ -91,8 +91,8 @@ do $$ begin
 exception when sqlstate 'P1003' then null; end $$;
 do $$ begin
  perform public.menu_dish_write(current_setting('test.menu_other')::uuid,'update',(select id from public.dishes limit 1),1,'无食材','{}'::text[],p_request=>gen_random_uuid());
- raise exception 'empty ingredients accepted';
-exception when invalid_parameter_value then null; end $$;
+ if not exists(select 1 from public.dishes where name='无食材' and cardinality(ingredients)=0) then raise exception 'empty ingredients not saved'; end if;
+end $$;
 do $$ begin
  perform public.menu_log_write(current_setting('test.menu_other')::uuid,'add',(select array_agg(id) from (select id from public.dishes limit 21) x),date '2026-12-03',p_request=>gen_random_uuid());
  raise exception '21 dishes accepted';

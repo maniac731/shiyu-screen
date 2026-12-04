@@ -7,3 +7,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.inventory-parse]
 verify_jwt = false
+
+[functions.menu-parse]
+verify_jwt = false
