@@ -7,7 +7,7 @@ type Tag={id:string;name:string;version:number};
 type MealDish={id:string|null;name:string;ingredients:string[];notes:string};
 type Log={id:string;cooked_on:string;dishes:MealDish[];inventory_changes?:{name:string;unit:string;before:number;after:number|null;action:string}[];notes:string;version:number};
 type Stock={id:string;name:string;quantity:number;unit:string;version:number;expires_on:string|null};
-type Draft={name:string;notes:string;ingredients:Ingredient[];known:Dish|undefined;save:boolean;explicit:string[]};
+type Draft={name:string;notes:string;ingredients:Ingredient[];known:Dish|undefined;explicit:string[]};
 const node=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 const btn=(text:string,fn:()=>void)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -96,23 +96,23 @@ export function mountMenu(host:HTMLElement,client:SupabaseClient,household:strin
   if(!only&&drafts.length){const label=node('label','做饭日期');label.append(date);review.append(label);}
   for(const d of drafts){const row=node('article');row.className='menu-review-dish';row.append(node('strong',d.name));
    if(d.known)row.append(node('p',only?'已在拿手菜中，本次标签会加入菜品。':'用量来自已保存的菜品，可调整本次用量。'));
-   else if(!only){const label=node('label','同时收录到我的拿手菜'),check=node('input');check.type='checkbox';check.checked=d.save;check.onchange=()=>d.save=check.checked;label.prepend(check);row.append(label);}
+   else row.append(node('p','新菜，确认后自动加入我的拿手菜。'));
    if(only&&!d.known){const detail=node('details');detail.append(node('summary','食材和默认用量（可选）'));const read=ingredientFields(detail,d.ingredients,()=>{d.ingredients=read();});row.append(detail);}
    if(!only)for(const ingredient of d.ingredients){const line=node('div');line.className='meal-ingredient';const check=node('input');check.type='checkbox';const label=node('label',ingredient.name);label.prepend(check);const qty=node('input');qty.type='number';qty.inputMode='decimal';qty.step='0.001';qty.min='0.001';qty.max='999999.999';qty.value=ingredient.quantity==null?'':String(ingredient.quantity);qty.setAttribute('aria-label',`${d.name} ${ingredient.name}本次用量`);const unit=node('input');unit.value=ingredient.unit??'';unit.maxLength=8;unit.placeholder='单位';unit.setAttribute('aria-label',`${ingredient.name}单位`);
     const explicit=d.explicit.includes(key(ingredient.name)),exact=stock.some(s=>key(s.name)===key(ingredient.name)&&s.unit===ingredient.unit)||readItems().some(i=>i.action==='add'&&key(i.name)===key(ingredient.name)&&i.unit===ingredient.unit);check.checked=(explicit||exact)&&ingredient.quantity!=null;
     const minus=btn('−',()=>{qty.value=String(Math.max(.001,Math.round(((Number(qty.value)||0)-1)*1000)/1000));calculate();}),plus=btn('+',()=>{qty.value=String(Math.round(((Number(qty.value)||0)+1)*1000)/1000);calculate();});minus.setAttribute('aria-label',`${ingredient.name}减少用量`);plus.setAttribute('aria-label',`${ingredient.name}增加用量`);line.append(label,minus,qty,plus,unit);row.append(line);if((!exact&&!explicit)||ingredient.quantity==null){const hint=node('p','缺少默认用量或匹配库存，默认不扣；填写准确数量和单位后可勾选。');hint.className='entry-date';row.append(hint);}check.onchange=calculate;qty.oninput=calculate;unit.oninput=calculate;usages.push({ingredient,check,quantity:qty,unit});
    }
-   if(!only&&!d.ingredients.length)row.append(node('p','尚未保存用量，本次不自动扣库存。可先收录，之后在拿手菜里补全默认用量。'));review.append(row);
+   if(!only&&!d.ingredients.length)row.append(node('p','尚未保存用量，本次不自动扣库存。确认后会自动收录，可在拿手菜里补全默认用量。'));review.append(row);
   }review.append(planStatus,netView);apply.hidden=cancel.hidden=false;calculate();
  }
  async function parse(){if(!valid()||busy||uncertain||!loaded||!text.value.trim())return;busy=true;lock();invalidate();status.textContent=menuStatus.textContent='正在整理…';try{
    const {data,error}=await client.functions.invoke('menu-parse',{body:{protocol:'kitchen-ledger-v1',household_id:household,text:text.value}});if(!valid())return;if(error)throw error;if(data?.protocol!=='kitchen-ledger-v1'||!Array.isArray(data.dishes)||!Array.isArray(data.items)||data.dishes.length+data.items.length<1||data.dishes.length+data.items.length>20)throw Error('protocol');
    const inventory=await client.from('inventory_items').select('id,name,quantity,unit,version,expires_on').eq('household_id',household).order('id').limit(101);if(!valid())return;if(inventory.error)throw inventory.error;stock=(inventory.data??[]) as Stock[];
-   drafts=data.dishes.map((d:any)=>{const known=dishes.find(x=>!x.archived&&key(x.name)===key(d.name));return{name:d.name,notes:d.notes??'',known,save:only,explicit:(d.ingredient_defaults??[]).filter((i:any)=>i.quantity!=null).map((i:any)=>key(i.name)),ingredients:recipeIngredients(known?defaults(known):[],d.ingredient_defaults??[])};});date.value=data.cooked_on??today();mealNotes=data.notes??'';showReview(data.items);const ledger=entry.review.closest('.inventory-scroll');if(ledger)ledger.scrollTop=0;status.textContent=menuStatus.textContent='已整理，请核对后确认。';
+   drafts=data.dishes.map((d:any)=>{const known=dishes.find(x=>!x.archived&&key(x.name)===key(d.name));return{name:d.name,notes:d.notes??'',known,explicit:(d.ingredient_defaults??[]).filter((i:any)=>i.quantity!=null).map((i:any)=>key(i.name)),ingredients:recipeIngredients(known?defaults(known):[],d.ingredient_defaults??[])};});date.value=data.cooked_on??today();mealNotes=data.notes??'';showReview(data.items);const ledger=entry.review.closest('.inventory-scroll');if(ledger)ledger.scrollTop=0;status.textContent=menuStatus.textContent='已整理，请核对后确认。';
   }catch(e){if(valid()){status.textContent=menuStatus.textContent=(e as {message?:string})?.message==='protocol'?'请先更新 menu-parse 函数；原文已保留。':'整理未完成，原文已保留。请确认函数部署及网络。';}}finally{busy=false;if(valid())lock();}
  }
  async function saveMeal(){if(uncertain){await write('',{},()=>{});return;}if((!drafts.length&&!itemRows.length)||!canApply||(!only&&drafts.length&&!date.reportValidity()))return;calculate();if(!canApply)return;
-  const payload=drafts.map(d=>({id:d.known?.id??null,version:d.known?.version??null,name:d.name,ingredients:d.ingredients.map(x=>x.name),ingredient_defaults:d.ingredients,notes:d.notes,save_to_library:only||d.save,tag_ids:[...new Set([...(d.known?.tag_ids??[]),...selected])]}));
+  const payload=drafts.map(d=>({id:d.known?.id??null,version:d.known?.version??null,name:d.name,ingredients:d.ingredients.map(x=>x.name),ingredient_defaults:d.ingredients,notes:d.notes,save_to_library:true,tag_ids:[...new Set([...(d.known?.tag_ids??[]),...selected])]}));
   await write('kitchen_apply_v1',{p_mode:only?'record':'cook',p_cooked_on:only||!drafts.length?null:date.value,p_dishes:payload,p_notes:mealNotes,p_inventory_changes:only?[]:net.map(({summary,...c})=>c)},()=>{const hadDishes=drafts.length>0;invalidate();text.value='';if(hadDishes)switchView(only?'dishes':'history');});
  }
  function switchView(next:typeof view){view=next;library.hidden=next!=='dishes';history.hidden=next!=='history';dishTab.setAttribute('aria-pressed',String(next==='dishes'));logTab.setAttribute('aria-pressed',String(next==='history'));if(next==='history')void loadHistory();}
