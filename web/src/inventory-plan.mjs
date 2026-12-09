@@ -8,10 +8,19 @@ export function planInventory(intents, snapshot, selections = {}) {
  for (const [index,intent] of intents.entries()) {
   try {
   const action=intent.action??'add',name=String(intent.name??'').trim(),unit=String(intent.unit??'').trim(),qty=Number(intent.quantity);
-  if(!['add','consume','discard','clear','delete'].includes(action)||!name) throw Error('请核对操作和食材名称。');
+  if(!['add','consume','discard','clear','delete','set','review'].includes(action)||!name) throw Error('请核对操作和食材名称。');
+  if(action==='review')throw Error(`「${name}」需要确认是增加、消耗还是校正剩余数量，请展开“修改此项”选择。`);
+  if(action==='set'&&(!unit||intent.quantity==null||!Number.isFinite(qty)||qty<0||qty>999999.999||Math.abs(qty*1000-milli(qty))>0.00001))throw Error(`「${name}」请填写明确的剩余数量和单位；“剩一半”需要先确认实际数量。`);
   if(['add','consume','discard'].includes(action)&&(!unit||intent.quantity==null||!Number.isFinite(qty)||qty<=0||qty>999999.999||Math.abs(qty*1000-milli(qty))>0.00001)) throw Error(!unit?`「${name}」缺少单位，请展开“修改此项”补填。`:`「${name}」数量无效，请填写数字或可精确保存的分数，例如 1/2。`);
   let candidates=rows.filter(r=>key(r.name)===key(name));
   if(unit&&candidates.some(r=>r.unit!==unit)) throw Error(`「${name}」填写的单位是“${unit}”，库存使用“${[...new Set(candidates.map(r=>r.unit))].join("、")}”；请核对数量并统一单位，不会自动换算。`);
+  if(action==='set') {
+   if(intent.expires_on)candidates=candidates.filter(r=>r.expires_on===intent.expires_on);
+   if(candidates.length>1){const selected=selections[index];if(!Array.isArray(selected)||selected.length!==1||!candidates.some(r=>r.id===selected[0]))throw Error(`「${name}」有多个批次，请只选择一个批次校正；不要将总余量覆盖到多个批次。`);candidates=candidates.filter(r=>r.id===selected[0]);}
+   let row=candidates[0];
+   if(!row){if(qty===0)continue;row={id:`new:${key(name)}:${intent.expires_on??''}`,name,unit,expires_on:intent.expires_on??null,amount:0,original:null,reasons:[],touched:false};rows.push(row);}
+   row.amount=milli(qty);row.touched=true;row.explicitDelete=qty===0;row.reasons.push(`剩余校正为 ${qty} ${unit}`);continue;
+  }
   if(action==='add') {
    const expiry=intent.expires_on??null;
    let row=candidates.find(r=>(r.expires_on??null)===expiry);

@@ -9,14 +9,14 @@ export function validateInput(body) {
  return {text:body.text.trim(),household_id:body.household_id};
 }
 export function validateOutput(raw, today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()), protocol = 'menu-text-v2') {
- if(!['menu-text-v2','kitchen-ledger-v1'].includes(protocol)) throw Error('invalid protocol');
+ if(!['menu-text-v2','kitchen-ledger-v1','kitchen-ledger-v2'].includes(protocol)) throw Error('invalid protocol');
  if(typeof raw !== 'string' || bytes(raw)>48000) throw Error('invalid output');
  const b=JSON.parse(raw);
- const kitchen=protocol==='kitchen-ledger-v1';
+ const kitchen=protocol.startsWith('kitchen-ledger-');
  if(!b || !Array.isArray(b.dishes) || b.dishes.length<(kitchen?0:1) || b.dishes.length>20 || typeof b.notes!=='string' || [...b.notes].length>500) throw Error('invalid dishes');
  const seen=new Set();
  const dishes=b.dishes.map(d=>{
-  if(!d || !plain(d.name,60,180) || !Array.isArray(d.ingredients) || d.ingredients.length>30 || !d.ingredients.every(s=>plain(s,40,120)) || !Array.isArray(d.ingredient_defaults) || d.ingredient_defaults.length!==d.ingredients.length || !d.ingredient_defaults.every((x,i)=>x && x.name===d.ingredients[i] && (x.quantity===null || (typeof x.quantity==='number' && Number.isFinite(x.quantity) && x.quantity>0 && x.quantity<=100000)) && (x.unit===null || plain(x.unit,10,40))) || new Set(d.ingredients.map(s=>s.toLowerCase())).size!==d.ingredients.length || typeof d.notes!=='string' || [...d.notes].length>500)throw Error('invalid dish');
+  if(!d || !plain(d.name,60,180) || !Array.isArray(d.ingredients) || d.ingredients.length>30 || !d.ingredients.every(s=>plain(s,40,120)) || !Array.isArray(d.ingredient_defaults) || d.ingredient_defaults.length!==d.ingredients.length || !d.ingredient_defaults.every((x,i)=>x && x.name===d.ingredients[i] && (x.quantity===null || (typeof x.quantity==='number' && Number.isFinite(x.quantity) && (x.quantity>0 || (x.action==='set' && x.quantity===0)) && x.quantity<=100000)) && (x.unit===null || plain(x.unit,10,40))) || new Set(d.ingredients.map(s=>s.toLowerCase())).size!==d.ingredients.length || typeof d.notes!=='string' || [...d.notes].length>500)throw Error('invalid dish');
   const key=d.name.toLowerCase(); if(seen.has(key))throw Error('duplicate dish');seen.add(key);
   return {name:d.name,ingredients:d.ingredients,ingredient_defaults:d.ingredient_defaults,notes:d.notes};
  });
@@ -25,7 +25,7 @@ export function validateOutput(raw, today = new Intl.DateTimeFormat('sv-SE',{tim
  if(kitchen){
   if(!Array.isArray(b.items) || dishes.length+b.items.length<1 || dishes.length+b.items.length>20)throw Error('invalid items');
   result.items=b.items.map(x=>{
-   if(!x || !['add','consume','discard','clear','delete'].includes(x.action) || !plain(x.name,40,120) || !(x.quantity===null || (typeof x.quantity==='number' && Number.isFinite(x.quantity) && x.quantity>0 && x.quantity<=100000)) || !(x.unit===null || plain(x.unit,8,24)) || !(x.expires_on===null || (validDate(x.expires_on) && x.expires_on>='1900-01-01' && x.expires_on<='2100-12-31')))throw Error('invalid inventory item');
+   if(!x || !(protocol==='kitchen-ledger-v2'?['add','consume','discard','clear','delete','set','review']:['add','consume','discard','clear','delete']).includes(x.action) || !plain(x.name,40,120) || !(x.quantity===null || (typeof x.quantity==='number' && Number.isFinite(x.quantity) && (x.quantity>0 || (x.action==='set' && x.quantity===0)) && x.quantity<=100000)) || !(x.unit===null || plain(x.unit,8,24)) || !(x.expires_on===null || (validDate(x.expires_on) && x.expires_on>='1900-01-01' && x.expires_on<='2100-12-31')))throw Error('invalid inventory item');
    if((x.covers_recipe!==undefined && typeof x.covers_recipe!=='boolean') || (x.covers_recipe===true && !['consume','clear','delete'].includes(x.action)))throw Error('invalid consumption scope');
    return {covers_recipe:x.covers_recipe??false,action:x.action,name:x.name,quantity:x.quantity,unit:x.unit,expires_on:x.expires_on};
   });

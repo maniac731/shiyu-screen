@@ -84,3 +84,23 @@ test('single-batch clear/delete resolves without redundant selection; multiple b
   assert.throws(()=>planInventory([{action,name:'土豆'}],[potato,{...potato,id:'other',expires_on:'2026-12-31'}]));
  }
 });
+
+test('absolute remaining quantity is idempotent and keeps ordered increases distinct',()=>{
+ const s=[row('a',4,null)];const set={action:'set',name:'鸡蛋',quantity:2,unit:'个'};
+ assert.equal(planInventory([set],s)[0].after,2);
+ assert.deepEqual(planInventory([set],[row('a',2,null)]),[]);
+ assert.equal(planInventory([set,{...set,action:'add'}],s).length,0);
+ assert.equal(planInventory([{...set,action:'add'},set],s)[0].after,2);
+ assert.equal(planInventory([{...set,quantity:6}],s)[0].quantity,2);
+ assert.equal(planInventory([{...set,quantity:0}],s)[0].action,'delete');
+ assert.equal(planInventory([{...set,quantity:.5}],[])[0].after,.5);
+ assert.deepEqual(planInventory([{...set,quantity:0}],[]),[]);
+});
+test('remaining amount refuses guessed ratios, units and ambiguous batches',()=>{
+ const set={action:'set',name:'鸡蛋',quantity:2,unit:'个'};
+ for(const change of [{quantity:null},{quantity:-1},{quantity:.0001},{unit:null},{unit:'盒'}])assert.throws(()=>planInventory([{...set,...change}],stock));
+ assert.throws(()=>planInventory([set],stock),/多个批次/);
+ assert.throws(()=>planInventory([set],stock,{0:['a','b']}),/多个批次/);
+ assert.equal(planInventory([set],stock,{0:['c']})[0].id,'c');
+ assert.throws(()=>planInventory([{...set,action:'review'}],stock),/鸡蛋.*确认/);
+});

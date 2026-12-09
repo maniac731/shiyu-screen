@@ -52,3 +52,13 @@ test('inventory scope defaults independent and only explicit consumption can cov
  for(const covers_recipe of [null,'true',1])assert.throws(()=>check(item({action:'consume',covers_recipe})));
  assert.equal(check(item({action:'discard',covers_recipe:false})).covers_recipe,false);
 });
+
+test('ledger v2 preserves all remaining foods and incomplete entries without assuming purchase',()=>{
+ const items=[item({action:'set',name:'蒸排骨',quantity:null,unit:null}),item({action:'set',name:'蒸山药',quantity:null,unit:null}),item({action:'set',name:'咖喱炖牛腩',quantity:2,unit:'包'}),item({action:'set',name:'牛肉饼',quantity:1}),item({action:'set',name:'牛排',quantity:1,unit:'块'}),item({name:'芝士牛肉卷',quantity:1,unit:'盒'})];
+ const r=validateOutput(kitchen([],items),'2026-12-09','kitchen-ledger-v2');assert.equal(r.items.length,6);assert.deepEqual(r.items.map(x=>x.action),['set','set','set','set','set','add']);assert.equal(r.items[0].quantity,null);
+ const check=x=>validateOutput(kitchen([],[x]),'2026-12-09','kitchen-ledger-v2');
+ assert.equal(check(item({action:'set',quantity:0})).items[0].quantity,0);
+ assert.equal(check(item({action:'review',quantity:null,unit:null})).items[0].action,'review');
+ for(const x of [item({action:'add',quantity:0}),item({action:'set',quantity:-1}),item({action:'set',covers_recipe:true})])assert.throws(()=>check(x));
+ assert.throws(()=>validateOutput(kitchen([],[item({action:'set'})]),'2026-12-09','kitchen-ledger-v1'));
+});
