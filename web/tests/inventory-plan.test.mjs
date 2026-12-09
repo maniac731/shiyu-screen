@@ -104,3 +104,11 @@ test('remaining amount refuses guessed ratios, units and ambiguous batches',()=>
  assert.equal(planInventory([set],stock,{0:['c']})[0].id,'c');
  assert.throws(()=>planInventory([{...set,action:'review'}],stock),/鸡蛋.*确认/);
 });
+
+test('remaining errors describe missing fields without inventing half in the original text',()=>{
+ const set={action:'set',name:'蒸山药',quantity:null,unit:null};
+ for(const [value,expected] of [[set,/缺少剩余数量和单位/],[{...set,unit:'碗'},/缺少剩余数量，/],[{...set,quantity:1},/缺少单位/],[{...set,quantity:-1,unit:'碗'},/数量无效/]]){
+  try{planInventory([value],[]);assert.fail();}catch(e){assert.match(e.message,expected);assert.doesNotMatch(e.message,/一半/);assert.equal(e.intentIndex,0);}
+ }
+ assert.equal(planInventory([{...set,quantity:1,unit:'碗'}],[])[0].after,1);
+});
