@@ -137,3 +137,7 @@ body.signed-in{background:#f4f5ef}
 .item-error{color:#963b2f;background:#fff1eb;border-left:3px solid #b45240;padding:8px 12px;margin:10px 0;font-size:14px;flex-basis:100%;overflow-wrap:anywhere}
 [aria-invalid=true]{border-color:#b45240}
 .meal-ingredient>.item-error{grid-column:1/-1}
+/* Review uses the same compact reading rhythm as inventory; editing stays in a modal. */
+.review-result{display:grid;grid-template-columns:1fr auto;width:100%;gap:2px 14px;text-align:left;margin:0;padding:16px 4px;border:0;border-bottom:1px solid #d6ded1;border-radius:0;background:transparent;color:#183d30;font-weight:400}
+.review-result:hover{background:#edf0e7}.review-result>strong{font-size:18px;overflow-wrap:anywhere}.review-result>span{align-self:center;font-size:17px}.review-result>small{grid-column:1/-1;font-size:13px;color:#68796e}.review-result.needs-review>span{color:#963b2f}
+.cooking-dialog-body .menu-review-dish{border:0;padding:0;margin:0;box-shadow:none;background:transparent}
