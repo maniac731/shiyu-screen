@@ -24,3 +24,13 @@
 保持30MHz、DOUBLE_PARTIAL双framebuffer、20行bounce、50行partial、120MHz OPI PSRAM及Flash16MB。此次没有串口操作，也未烧录、改分区或擦除。
 
 边界：GB2312完整汉字集不等于所有Unicode汉字；罕见人名、繁体等仍可能不覆盖。是否需要更大范围应另评估Flash预算，不宣称所有汉字均可显示。
+
+## 2026-12-10 烧录
+
+用户明确授权“开始烧录”。UART1对应CH343串口此前多次连接无ESP应答；转到板上USB接口后出现原生USB JTAG/Serial端口 `/dev/cu.usbmodem1101`，成功识别ESP32-S3 rev0.2、8MB PSRAM及16MB Flash。不能仅据此前连接失败认定数据线故障。
+
+仅在0x10000写应用bin（SHA256同上），共2720880字节；esptool报告Hash of data verified并自动复位。未写bootloader/分区表，未擦除整片、照片区或NVS。
+
+状态：implemented / compiled / flashed。device-tested与accepted仍等待用户检查问题菜名、字号一致性、切页及照片稳定性，不用写入校验替代实机显示验收。
+
+复位后的原生USB串口观察遇到Device not configured，未取得可靠启动日志；不据此判定设备崩溃或启动正常。烧录写入校验已独立完成，启动/显示待人工观察。
