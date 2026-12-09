@@ -128,7 +128,7 @@ body.signed-in{background:#f4f5ef}
 
 .cooking-entry{display:flex;flex-direction:column;gap:4px;width:100%;margin:0;padding:16px;text-align:left;background:#fffefa;color:#183d30;border:0;border-bottom:1px solid #e4e9de;border-radius:0;font-weight:400}
 .cooking-entry:hover{background:#edf2e9}.cooking-entry>span{font-size:13px;color:#607368}.cooking-entry>strong{font-size:17px;font-weight:600}
-.cooking-dialog{width:min(600px,calc(100% - 24px));max-height:80dvh;padding:0;border:1px solid #dce4dc;border-radius:18px;background:#fffefa;color:#183d30;overflow:hidden}
+.cooking-dialog{position:fixed;inset:0;margin:auto;height:fit-content;width:min(600px,calc(100% - 24px));max-height:80dvh;padding:0;border:1px solid #dce4dc;border-radius:18px;background:#fffefa;color:#183d30;overflow:hidden}
 .cooking-dialog[open]{display:flex;flex-direction:column}.cooking-dialog::backdrop{background:#14291f66}
 .cooking-dialog>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #dce4dc;flex-shrink:0}
 .cooking-dialog h3{margin:0;font-size:17px}.cooking-dialog>header button{flex-shrink:0;margin:0;background:transparent;color:#183d30;padding:8px 14px;min-height:44px}

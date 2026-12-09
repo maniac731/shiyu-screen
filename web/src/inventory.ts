@@ -1,3 +1,4 @@
+import {openDialog} from './ui-dialog';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type Item = { id: string; name: string; quantity: number; unit: string; version: number; expires_on: string | null };
@@ -20,6 +21,7 @@ function errorText(error: unknown) {
 }
 export function mountInventory(host: HTMLElement, client: SupabaseClient, household: string, current: () => boolean, entry: {composer:HTMLElement;review:HTMLElement}) {
   let alive = true, busy = false, sequence = 0;
+  let closeDetail:(()=>void)|null=null;
   const valid = () => alive && current();
   const notice = node('p'); notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
   const list = node('div'), editor = node('section');
@@ -57,9 +59,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     finally { busy = false; if (valid()) [list,editor].flatMap(root=>Array.from(root.querySelectorAll<HTMLInputElement>('button,input,textarea,select'))).forEach(b => b.disabled = false); }
   }
   async function refresh(allowBusy = false) {
+    if(closeDetail&&!allowBusy)return;
     const turn = ++sequence;
     const { data, error } = await client.from('inventory_items').select('id,name,quantity,unit,version,expires_on').eq('household_id', household).order('expires_on', { nullsFirst: false }).order('name_key');
-    if (!valid() || turn !== sequence || (busy && !allowBusy)) return;
+    if (!valid() || turn !== sequence || (closeDetail&&!allowBusy) || (busy && !allowBusy)) return;
     if (error) { notice.textContent = errorText(error); return; }
     list.replaceChildren();
     const items = (data ?? []) as Item[];
@@ -87,11 +90,11 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
   }
   function edit(item: Item) {
     if (!valid() || busy || (editor.childElementCount && !confirm('切换编辑会放弃未保存的输入，继续吗？'))) return;
-    editor.replaceChildren(node('h4', `编辑「${item.name}」`));
+    closeDetail?.();editor.replaceChildren();
     const form = node('form'), inputs = fields(form, 'inventory-edit', item);
     form.append(node('p', '这里填写当前批次数量。更改单位不会自动换算，请同时核对数量。'));
     const save = node('button', '保存修改'); save.type = 'submit';
-    form.append(save, button('取消编辑', () => { if (!busy) editor.replaceChildren(); }));
+    form.append(save, button('取消编辑', () => { if (!busy) closeDetail?.(); }));
     form.addEventListener('submit', event => {
       event.preventDefault(); if (!form.reportValidity()) return;
       void run(async () => {
@@ -99,9 +102,9 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
         const { error } = await client.rpc('inventory_write', { p_action: 'update', ...args, p_item: item.id, p_version: item.version });
         if (error) throw error;
         if (!valid()) return;
-        editor.replaceChildren(); await refresh(true); notice.textContent = '库存批次已更新。';
+        closeDetail?.(); await refresh(true); notice.textContent = '库存批次已更新。';
       });
-    }); editor.append(form); editor.scrollIntoView({ block: 'nearest' });
+    }); editor.append(form);const modal=openDialog(host,`${item.name} · 库存详情`,()=>busy,()=>{watcher.disconnect();editor.replaceChildren();scroll.insertBefore(editor,list);closeDetail=null;});modal.body.append(editor);const localNotice=node('p');localNotice.setAttribute('role','status');modal.body.append(localNotice);const watcher=new MutationObserver(()=>{localNotice.textContent=notice.textContent;});watcher.observe(notice,{childList:true,characterData:true,subtree:true});closeDetail=modal.close;
   }
   const scroll=node('div');scroll.className='inventory-scroll';scroll.tabIndex=0;scroll.setAttribute('aria-label','库存和变更预览');scroll.append(entry.review,notice,editor,list);
   host.classList.add('inventory-workspace');host.append(entry.composer,scroll);
@@ -110,5 +113,5 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
   const changed=()=>{void refresh();};document.addEventListener('kitchen-data-changed',changed);
   void refresh();
   const timer=setInterval(()=>{if(valid()&&!busy&&!document.hidden)void refresh();},30000);
-  return()=>{alive=false;sequence++;clearInterval(timer);observer?.disconnect();window.removeEventListener('resize',fit);document.removeEventListener('kitchen-data-changed',changed);};
+  return()=>{closeDetail?.();alive=false;sequence++;clearInterval(timer);observer?.disconnect();window.removeEventListener('resize',fit);document.removeEventListener('kitchen-data-changed',changed);};
 }
