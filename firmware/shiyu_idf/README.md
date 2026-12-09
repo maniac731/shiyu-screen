@@ -6,8 +6,10 @@
 
 菜单最多 200 条摘要，推荐完整详情两条及最近查看详情一条，每道菜最多 30 项食材。网络与缓存读写在既有单 worker 中执行；UI 仅提交详情请求并读取模型。菜单响应上限 128 KiB，详情上限 24 KiB。菜单快照约 69,920 B，保存在 FATFS 双槽，绑定身份或权限失效时隐藏。库存版本不同或离线时明确标为上次推荐。
 
-已确认显示基线保持：30 MHz、DOUBLE_PARTIAL、双 framebuffer、20 行 bounce buffer、50 行 partial draw buffer、120 MHz OPI PSRAM。Flash 大小、分区、照片缓存与既有无线网络设置保持当前配置。正文使用非压缩 2 bpp CJK24 字库；CMake 保留字体格式守卫。
+已确认显示基线保持：30 MHz、DOUBLE_PARTIAL、双 framebuffer、20 行 bounce buffer、50 行 partial draw buffer、120 MHz OPI PSRAM。Flash 大小、分区、照片缓存与既有无线网络设置保持当前配置。正文使用覆盖完整 GB2312 汉字的非压缩 2 bpp CJK24 字库；CMake 保留字体格式守卫。
 
 构建：在已激活 ESP-IDF v5.5.6 的终端进入本目录运行 `idf.py build`。主机回归：`python3 tests/test_inventory_model.py` 与 `python3 tests/test_menu_model.py`（后者读取 `IDF_PATH` 下的 cJSON 源码）。
 
 编译、烧录、真机测试和用户验收分别记录。每次烧录须等待用户明确说“开始烧录”，并再次核对目标板、串口、固件路线、Flash 大小、分区和 PSRAM；本次实现本身不授权烧录。不得整片擦除或修改照片分区。
+
+字库复现与真机门禁见 [2026-12-09 字体记录](../../docs/testing/2026-12-09-font-coverage.md)，专项检查：`python3 tests/test_font_coverage.py`。
