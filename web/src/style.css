@@ -133,3 +133,7 @@ body.signed-in{background:#f4f5ef}
 .cooking-dialog>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #dce4dc;flex-shrink:0}
 .cooking-dialog h3{margin:0;font-size:17px}.cooking-dialog>header button{flex-shrink:0;margin:0;background:transparent;color:#183d30;padding:8px 14px;min-height:44px}
 .cooking-dialog-body{padding:4px 18px 22px;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}.cooking-dialog-body h4{margin:18px 0 6px}.cooking-dialog-body p{margin:6px 0;font-size:15px}.cooking-dialog-body .cooking-delete{background:transparent;color:#a33f35;border-color:#d4b1a9;font-size:14px;margin-top:24px}
+/* Keep validation beside the row that blocks the reviewed transaction. */
+.item-error{color:#963b2f;background:#fff1eb;border-left:3px solid #b45240;padding:8px 12px;margin:10px 0;font-size:14px;flex-basis:100%;overflow-wrap:anywhere}
+[aria-invalid=true]{border-color:#b45240}
+.meal-ingredient>.item-error{grid-column:1/-1}

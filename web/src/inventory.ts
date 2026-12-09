@@ -1,3 +1,4 @@
+import {parseQuantity,formatQuantity} from './quantity.mjs';
 import {openDialog} from './ui-dialog';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -29,10 +30,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
     const result: Record<string, HTMLInputElement> = {};
     for (const [key, title] of [['name', '食材名称'], ['quantity', '数量'], ['unit', '单位'], ['expires_on', '到期日期（可选）']]) {
       const input = node('input'); input.id = `${prefix}-${key}`; input.required = key !== 'expires_on';
-      input.type = key === 'quantity' ? 'number' : key === 'expires_on' ? 'date' : 'text';
-      if (key === 'quantity') { input.min = value ? '0' : '0.001'; input.max = '999999.999'; input.step = '0.001'; input.inputMode = 'decimal'; }
+      input.type = key === 'quantity' ? 'text' : key === 'expires_on' ? 'date' : 'text';
+      if (key === 'quantity') { input.min = value ? '0' : '0.001'; input.max = '999999.999'; input.step = '0.001'; input.inputMode = 'text'; input.placeholder='例如 2 或 1/2'; }
       else if (key !== 'expires_on') input.maxLength = key === 'name' ? 40 : 8;
-      input.value = value ? String(value[key as keyof Item] ?? '') : key === 'quantity' ? '1' : '';
+      input.value = value ? key==='quantity'?formatQuantity(value.quantity):String(value[key as keyof Item] ?? '') : key === 'quantity' ? '1' : '';
       if (key === 'unit') input.placeholder = '例如：个、克、盒';
       const label = node('label', title); label.htmlFor = input.id;
       form.append(label, input); result[key] = input;
@@ -41,10 +42,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
   }
   function payload(inputs: Record<string, HTMLInputElement>) {
     const name = inputs.name.value.trim(), unit = inputs.unit.value.trim(), raw = inputs.quantity.value;
-    const quantity = Number(raw);
+    const quantity = parseQuantity(raw);
     if (!name || name.length > 40 || new TextEncoder().encode(name).length > 120 || /[\u0000-\u001f\u007f]/.test(name) ||
         !unit || unit.length > 8 || new TextEncoder().encode(unit).length > 24 || /[\u0000-\u001f\u007f]/.test(unit) ||
-        !/^\d+(\.\d{1,3})?$/.test(raw) || !Number.isFinite(quantity) || quantity < 0 || quantity > 999999.999) {
+        quantity==null || !Number.isFinite(quantity) || quantity < 0 || quantity > 999999.999) {
       throw { code: '22023' };
     }
     const expiry = inputs.expires_on.value;
@@ -72,7 +73,7 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       const open=button('',()=>edit(item));open.className='inventory-entry';open.setAttribute('aria-label',`编辑${item.name}`);
       const text=node('span');text.className='entry-copy';text.append(node('strong',item.name));
       if(item.expires_on){const date=node('span',`到期 ${item.expires_on.replaceAll('-','.')}`);date.className='entry-date';text.append(date);}
-      const amount=node('span');amount.className='entry-amount';amount.append(node('strong',String(Number(item.quantity))),node('span',item.unit));
+      const amount=node('span');amount.className='entry-amount';amount.append(node('strong',formatQuantity(item.quantity)),node('span',item.unit));
       open.append(text,amount);
       const more=node('details');more.className='entry-more';
       const trigger=node('summary','···');trigger.setAttribute('aria-label',`${item.name}的更多操作`);more.append(trigger);

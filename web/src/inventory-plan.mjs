@@ -6,11 +6,12 @@ export function planInventory(intents, snapshot, selections = {}) {
  const rows = snapshot.map(r=>({...r,original:r,amount:milli(r.quantity),reasons:[],touched:false}));
  const compare=(a,b)=>(a.expires_on==null?(b.expires_on==null?0:1):b.expires_on==null?-1:a.expires_on.localeCompare(b.expires_on))||a.id.localeCompare(b.id);
  for (const [index,intent] of intents.entries()) {
+  try {
   const action=intent.action??'add',name=String(intent.name??'').trim(),unit=String(intent.unit??'').trim(),qty=Number(intent.quantity);
   if(!['add','consume','discard','clear','delete'].includes(action)||!name) throw Error('请核对操作和食材名称。');
-  if(['add','consume','discard'].includes(action)&&(!unit||intent.quantity==null||!Number.isFinite(qty)||qty<=0||qty>999999.999||Math.abs(qty*1000-milli(qty))>0.00001)) throw Error('请补填准确数量和单位（最多 3 位小数）。');
+  if(['add','consume','discard'].includes(action)&&(!unit||intent.quantity==null||!Number.isFinite(qty)||qty<=0||qty>999999.999||Math.abs(qty*1000-milli(qty))>0.00001)) throw Error(!unit?`「${name}」缺少单位，请展开“修改此项”补填。`:`「${name}」数量无效，请填写数字或可精确保存的分数，例如 1/2。`);
   let candidates=rows.filter(r=>key(r.name)===key(name));
-  if(unit&&candidates.some(r=>r.unit!==unit)) throw Error(`${name}的单位与库存不同，不会自动换算。`);
+  if(unit&&candidates.some(r=>r.unit!==unit)) throw Error(`「${name}」填写的单位是“${unit}”，库存使用“${[...new Set(candidates.map(r=>r.unit))].join("、")}”；请核对数量并统一单位，不会自动换算。`);
   if(action==='add') {
    const expiry=intent.expires_on??null;
    let row=candidates.find(r=>(r.expires_on??null)===expiry);
@@ -38,6 +39,7 @@ export function planInventory(intents, snapshot, selections = {}) {
    const take=Math.min(row.amount,remaining);row.amount-=take;remaining-=take;row.touched=true;
    row.reasons.push(`${action==='discard'?'丢弃':'吃 / 用掉'} ${take/1000} ${row.unit}`);
   }
+  } catch(error){error.intentIndex=index;throw error;}
  }
  const changes=[];
  for(const row of [...rows].sort(compare)){
