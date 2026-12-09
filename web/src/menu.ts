@@ -22,7 +22,7 @@ export function mountMenu(host:HTMLElement,client:SupabaseClient,household:strin
  let dishes:Dish[]=[],tags:Tag[]=[],stats:{dish_id:string;cooked_count:number;last_cooked:string}[]=[],drafts:Draft[]=[],stock:Stock[]=[];
  let pending:{rpc:string;args:Record<string,unknown>;success:()=>void}|null=null;
  const valid=()=>alive&&current(),status=node('p'),menuStatus=node('p');menuStatus.className='notice';status.className='notice';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
- const composer=node('section');composer.className='inventory-composer kitchen-composer';
+ const composer=node('section');composer.className='kitchen-composer';
  const prompt=node('label','记下厨房里的变化'),text=node('textarea');text.rows=3;text.maxLength=2000;text.placeholder='例如：买了6个鸡蛋，中午做了番茄炒蛋，还扔了一根黄瓜';prompt.append(text);
  const mode=btn('仅记录',()=>{if(busy||uncertain)return;only=!only;invalidate();renderMode();});let only=false;mode.className='mode-chip';mode.setAttribute('aria-pressed','false');
  const modeHelp=node('span','增加、做饭、消耗，一起记');modeHelp.className='mode-help';const modeBar=node('div');modeBar.className='mode-bar';modeBar.append(mode,modeHelp);
@@ -110,7 +110,7 @@ export function mountMenu(host:HTMLElement,client:SupabaseClient,household:strin
    row.append(title,details,choices,btn('移除此项',()=>{closePreview?.();itemRows=itemRows.filter(x=>x!==r);row.remove();calculate();}));itemRows.push(r);review.append(row);update();
   }
  }
- function showReview(items:any[]){review.replaceChildren();usages=[];itemRows=[];review.append(node('h3',only?'收录到我的拿手菜':'核对这次厨房记录'));renderItems(items);
+ function showReview(items:any[]){review.replaceChildren();usages=[];itemRows=[];const original=node('p',text.value);original.className='journal-message';review.append(original,node('h3',only?'收录到我的拿手菜':'核对这次厨房记录'));renderItems(items);
   if(!only&&drafts.length){const label=node('label','做饭日期');label.append(date);review.append(label);}
   for(const d of drafts){const row=node('article');row.className='menu-review-dish';row.hidden=true;row.append(node('strong',d.name));const card=previewCard(d.name,only?'收录菜品':'记录做饭',d.known?'拿手菜':'新菜',()=>previewDialog(d.name,[row],'核对本次做饭和食材用量，确认全部变更后才会保存。'));review.append(card);
    if(d.known)row.append(node('p',only?'已在拿手菜中，本次标签会加入菜品。':'用量来自已保存的菜品，可调整本次用量。'));

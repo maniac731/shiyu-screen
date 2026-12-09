@@ -106,10 +106,6 @@ body.signed-in{background:#f4f5ef}
 .menu-text-adjust label{display:grid;gap:5px;font-size:13px;font-weight:500;margin:10px 0}.menu-text-adjust textarea{min-height:64px;font-size:16px}
 .menu-manual{margin-bottom:16px}.menu-manual>button{font-size:13px;background:transparent;color:#1c523b}
 
-/* Keep the stock composer in place while only the ledger scrolls. */
-.inventory-workspace{display:flex;flex-direction:column;height:calc(100dvh - 202px - env(safe-area-inset-bottom));min-height:380px}
-.inventory-composer{flex:none;background:#f4f5ef;padding:0 0 12px;border-bottom:1px solid #dce4dc}
-.inventory-composer>label{font-size:16px;margin-bottom:6px}.inventory-composer textarea{font-size:16px;min-height:78px;resize:vertical;max-height:22dvh}.inventory-composer>button{margin:8px 0 0;width:100%}
 .entry-help{font-size:12px;color:#607368;margin-top:4px}.entry-help>summary{cursor:pointer;min-height:28px}.entry-help p{margin:4px 0}
 .inventory-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 2px 32px;scrollbar-gutter:stable}
 .inventory-review>p{font-size:13px}.inventory-review>button{font-size:14px}.inventory-review details{font-size:14px}
@@ -122,7 +118,7 @@ body.signed-in{background:#f4f5ef}
 .menu-panel>button{width:100%;margin:8px 0 12px}.menu-panel .entry-menu button{display:block;width:100%;margin:0;background:transparent;color:#183d30;border:0;text-align:left}
 @media(max-width:380px){.meal-ingredient{grid-template-columns:minmax(60px,1fr) 40px 54px 40px 46px;gap:3px}.meal-ingredient>button{min-width:40px}.mode-help{font-size:12px}}
 
-/* One kitchen entry; the menu tab is a library and history view. */
+/* One journal entry; the menu tab is a library and history view. */
 .kitchen-composer .mode-bar{margin:6px 0 8px}.kitchen-composer .entry-help>summary{min-height:32px;cursor:pointer}.kitchen-composer textarea{font-size:16px;width:100%;resize:vertical}
 .kitchen-composer .tag-bar{margin:6px 0}.kitchen-review>button{display:block;width:100%;margin:8px 0 12px}.kitchen-review label{font-size:14px}.kitchen-review .intent-fields>select{grid-column:1/-1;width:100%}.kitchen-review .intent-fields input{font-size:16px;padding:8px;min-width:0}.kitchen-review .menu-review-dish>button{background:transparent;border:0;color:#a33f35;min-height:44px;font-size:13px;padding:6px 0;margin:0}
 
@@ -141,3 +137,15 @@ body.signed-in{background:#f4f5ef}
 .review-result{display:grid;grid-template-columns:1fr auto;width:100%;gap:2px 14px;text-align:left;margin:0;padding:16px 4px;border:0;border-bottom:1px solid #d6ded1;border-radius:0;background:transparent;color:#183d30;font-weight:400}
 .review-result:hover{background:#edf0e7}.review-result>strong{font-size:18px;overflow-wrap:anywhere}.review-result>span{align-self:center;font-size:17px}.review-result>small{grid-column:1/-1;font-size:13px;color:#68796e}.review-result.needs-review>span{color:#963b2f}
 .cooking-dialog-body .menu-review-dish{border:0;padding:0;margin:0;box-shadow:none;background:transparent}
+/* Journal is its own page; the composer stays in document flow below the response. */
+.journal-panel{display:flex;flex-direction:column;min-height:calc(100dvh - 240px);gap:16px}
+.journal-intro{font-size:15px;color:#607368;margin:4px 0 8px}
+.journal-panel>.kitchen-review{flex:1;min-width:0}
+.journal-message{margin:8px 0 20px 24px;padding:12px 16px;background:#e7eddf;border-radius:16px 16px 4px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.journal-panel .kitchen-composer{padding:16px;border:1px solid #dce4dc;border-radius:18px;background:#fffefa}
+.journal-panel .kitchen-composer>label{font-size:15px;display:block}
+.journal-panel .kitchen-composer textarea{font-size:16px;margin-top:8px;min-height:100px;max-height:35dvh}
+.journal-panel .kitchen-composer>button{width:100%;margin:8px 0 0}
+.settings-link{display:block;width:100%;padding:16px;text-align:left;color:#183d30;background:#fffefa;border:1px solid #dce4dc;margin:0 0 24px;min-height:52px}
+.settings-link:hover{background:#edf2e9}
+.photos-panel>button:first-child{margin:0 0 16px;min-height:44px}

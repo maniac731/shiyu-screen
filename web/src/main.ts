@@ -1,3 +1,4 @@
+import {mountKitchenNavigation} from './navigation';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { parseInvite, buildInviteUrl, invitationState, INVITE_STORAGE_KEY } from './invitations.mjs';
 import './style.css';
@@ -168,38 +169,16 @@ if (!url || !key || !/^https?:\/\//.test(url) || key.startsWith('sb_secret_')) {
     const menu=el('section','','tab-panel menu-panel');
     const photos=el('section','','tab-panel photos-panel');
     content.append(inventory,menu,photos,account);
-    const panels={inventory,menu,photos,account};
-    const names={inventory:'库存',menu:'菜单',photos:'照片',account:'账号设置'};
-    type Tab=keyof typeof panels;
-    const nav=el('nav','','bottom-nav');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','主要功能');
-    const buttons={} as Record<Tab,HTMLButtonElement>;
-    const icons={menu:'M4 3h16v18H4z M8 7h8 M8 11h8 M8 15h5',inventory:'M4 7h16v14H4z M3 3h18v4H3z M9 11h6',photos:'M3 3h18v18H3z M3 16l6-6 5 5 3-3 4 4 M16 7h.01',account:'M20 21a8 8 0 0 0-16 0 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8'};
-    const scrollPositions:Record<Tab,number>={inventory:0,menu:0,photos:0,account:0};let active:Tab='inventory';
-    const changeTab=(tab:Tab,push=false)=>{
-      scrollPositions[active]=window.scrollY;
-      active=tab;
-      for(const name of Object.keys(panels) as Tab[]){panels[name].hidden=name!==tab;buttons[name].setAttribute('aria-selected',String(name===tab));buttons[name].tabIndex=name===tab?0:-1;}
-      masthead.querySelector('h1')!.textContent=names[tab];
-      if(push){const target=new URL(location.href);target.searchParams.set('tab',tab);history.pushState(null,'',target);}
-      window.scrollTo(0,scrollPositions[tab]);
-    };
-    for(const name of Object.keys(panels) as Tab[]){
-      panels[name].id=`page-${name}`;panels[name].setAttribute('role','tabpanel');panels[name].setAttribute('aria-labelledby',`tab-${name}`);
-      const button=action(names[name],()=>changeTab(name,true));button.id=`tab-${name}`;button.setAttribute('role','tab');button.setAttribute('aria-controls',panels[name].id);
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-      const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icons[name]);svg.append(path);button.prepend(svg);buttons[name]=button;nav.append(button);
-      button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const order=Object.keys(panels) as Tab[];const i=order.indexOf(name);const next=event.key==='Home'?0:event.key==='End'?order.length-1:(i+(event.key==='ArrowRight'?1:order.length-1))%order.length;changeTab(order[next],true);buttons[order[next]].focus();});
-    }
-    app.append(nav);
-    const restore=()=>{let requested=new URLSearchParams(location.search).get('tab');try{if(!requested&&sessionStorage.getItem('shiyu.pending-device-bind'))requested='account';}catch{/* optional storage */}changeTab(requested==='menu'||requested==='photos'||requested==='account'?requested:'inventory');};
-    restore();window.addEventListener('popstate',restore);
-    disposeNavigation=()=>{nav.remove();window.removeEventListener('popstate',restore);};
+    const journal=el('section','','tab-panel journal-panel');content.prepend(journal);
     const entry={composer:el('section'),review:el('section')};
-    disposeInventory = mountInventory(inventory, client, kitchen.id,
-      () => generation === currentGeneration && session?.user.id === currentSession.user.id, entry);
+    const intro=el('p','买了什么、做了什么、还剩多少，都可以在这里记下来。','journal-intro');
+    journal.append(intro,entry.review,entry.composer);
+    disposeInventory = mountInventory(inventory,client,kitchen.id,()=>generation===currentGeneration&&session?.user.id===currentSession.user.id);
     disposeMenu = mountMenu(menu,client,kitchen.id,()=>generation===currentGeneration&&session?.user.id===currentSession.user.id,entry);
     disposePhotos = mountPhotos(photos, client, kitchen.id, currentSession.user.id,
       () => generation === currentGeneration && session?.user.id === currentSession.user.id);
+
+    disposeNavigation=mountKitchenNavigation(app,masthead.querySelector('h1')!,{entry:journal,inventory,menu,photos,account});
 
     if (kitchen.owner_id === currentSession.user.id) {
       const inviteButton = action('邀请家人加入', () => void run(inviteButton, async () => {

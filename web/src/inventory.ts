@@ -20,7 +20,7 @@ function errorText(error: unknown) {
   if (code === '22023') return '请检查名称、数量和单位；数量最多 3 位小数。';
   return '暂时无法完成操作。请重试；同一笔新增重试不会重复累加。';
 }
-export function mountInventory(host: HTMLElement, client: SupabaseClient, household: string, current: () => boolean, entry: {composer:HTMLElement;review:HTMLElement}) {
+export function mountInventory(host: HTMLElement, client: SupabaseClient, household: string, current: () => boolean) {
   let alive = true, busy = false, sequence = 0;
   let closeDetail:(()=>void)|null=null;
   const valid = () => alive && current();
@@ -107,12 +107,10 @@ export function mountInventory(host: HTMLElement, client: SupabaseClient, househ
       });
     }); editor.append(form);const modal=openDialog(host,`${item.name} · 库存详情`,()=>busy,()=>{watcher.disconnect();editor.replaceChildren();scroll.insertBefore(editor,list);closeDetail=null;});modal.body.append(editor);const localNotice=node('p');localNotice.setAttribute('role','status');modal.body.append(localNotice);const watcher=new MutationObserver(()=>{localNotice.textContent=notice.textContent;});watcher.observe(notice,{childList:true,characterData:true,subtree:true});closeDetail=modal.close;
   }
-  const scroll=node('div');scroll.className='inventory-scroll';scroll.tabIndex=0;scroll.setAttribute('aria-label','库存和变更预览');scroll.append(entry.review,notice,editor,list);
-  host.classList.add('inventory-workspace');host.append(entry.composer,scroll);
-  const fit=()=>{if(!valid()||host.hidden||!host.getClientRects().length)return;const main=host.closest('main'),bottom=main?parseFloat(getComputedStyle(main).paddingBottom)||0:104;const height=Math.max(300,window.innerHeight-host.getBoundingClientRect().top-bottom);if(Math.abs(parseFloat(host.style.height||'0')-height)>1)host.style.height=`${height}px`;};
-  const observer=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;observer?.observe(host);window.addEventListener('resize',fit);fit();
+  const scroll=node('div');scroll.className='inventory-scroll';scroll.tabIndex=0;scroll.setAttribute('aria-label','厨房库存');scroll.append(notice,editor,list);
+  host.append(scroll);
   const changed=()=>{void refresh();};document.addEventListener('kitchen-data-changed',changed);
   void refresh();
   const timer=setInterval(()=>{if(valid()&&!busy&&!document.hidden)void refresh();},30000);
-  return()=>{closeDetail?.();alive=false;sequence++;clearInterval(timer);observer?.disconnect();window.removeEventListener('resize',fit);document.removeEventListener('kitchen-data-changed',changed);};
+  return()=>{closeDetail?.();alive=false;sequence++;clearInterval(timer);document.removeEventListener('kitchen-data-changed',changed);};
 }
