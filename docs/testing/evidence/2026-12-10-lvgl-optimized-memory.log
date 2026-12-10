@@ -1,0 +1,137 @@
+I (1853) shiyu_idf: Memory after-lvgl: internal=59363 largest=31744 psram=3130376
+I (1854) shiyu_idf: Memory before-wifi-manager-init: internal=58911 largest=31744 psram=3130376
+I (1876) wifi_manager: Memory before-wifi-init: internal=49883 largest=31744 psram=3129396
+I (1974) wifi_manager: Memory after-wifi-init: internal=30411 largest=21504 psram=3121320
+I (2023) wifi_manager: Memory station-started: internal=28427 largest=20480 psram=3113612
+I (2024) shiyu_idf: Memory after-wifi-manager-init: internal=28311 largest=20480 psram=3113612
+I (2081) shiyu_ui: Memory active-screen-loaded: internal=28311 largest=20480 psram=3090296 psram_largest=3080192 internal_min=7796 psram_min=3090228
+I (2086) shiyu_ui: Memory resident-ui-created: internal=28311 largest=20480 psram=3090296 psram_largest=3080192 internal_min=7796 psram_min=3090228
+I (2243) shiyu_idf: Memory after-resident-ui: internal=27955 largest=19456 psram=1857104
+I (5001) wifi_manager: Memory station-online: internal=32063 largest=19456 psram=1849104
+I (17277) cloud_sync: State: Waiting for secure clock
+I (30846) shiyu_ui: Memory HOME: internal=31811 largest=19456 psram=1848896 psram_largest=1835008 internal_min=7796 psram_min=1777384
+I (32277) cloud_sync: Memory before-api internal=30835 largest=19456 psram=1842580 psram_largest=1835008 internal_min=7796 psram_min=1777384
+I (35945) cloud_sync: Memory after-api internal=31083 largest=19456 psram=1848360 psram_largest=1802240 internal_min=7796 psram_min=1777384
+I (35947) cloud_sync: Memory before-api internal=30091 largest=19456 psram=1842272 psram_largest=1835008 internal_min=7796 psram_min=1777384
+I (38827) cloud_sync: Memory after-api internal=31279 largest=19456 psram=1848148 psram_largest=1802240 internal_min=7796 psram_min=1777384
+I (38829) cloud_sync: State: Kitchen bound - syncing
+I (38834) cloud_sync: Memory before-api internal=30287 largest=19456 psram=1778700 psram_largest=1769472 internal_min=7796 psram_min=1777384
+I (41779) cloud_sync: Memory after-api internal=31283 largest=19456 psram=1847800 psram_largest=1736704 internal_min=7796 psram_min=1740844
+I (41781) cloud_sync: Memory before-api internal=30479 largest=19456 psram=1710904 psram_largest=1638400 internal_min=7796 psram_min=1710904
+I (44853) cloud_sync: Memory after-api internal=31283 largest=19456 psram=1847304 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (44855) cloud_sync: Memory before-api internal=30283 largest=19456 psram=1841648 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (47923) cloud_sync: Memory after-api internal=31283 largest=19456 psram=1847052 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (47925) cloud_sync: State: Photos synced
+I (60862) shiyu_ui: Memory HOME: internal=31531 largest=19456 psram=1847864 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (62112) shiyu_ui: Memory before-ambient-load: internal=31499 largest=19456 psram=1847864 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (62117) shiyu_ui: Memory after-ambient-load: internal=31499 largest=19456 psram=1847844 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (62928) cloud_sync: Memory before-api internal=30559 largest=19456 psram=1841528 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (64182) shiyu_ui: Memory active-screen-loaded: internal=30323 largest=19456 psram=1807108 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (66354) cloud_sync: Memory after-api internal=31475 largest=19456 psram=1847316 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (66356) cloud_sync: State: Kitchen bound - syncing
+I (66361) cloud_sync: Memory before-api internal=30483 largest=19456 psram=1777860 psram_largest=1703936 internal_min=7796 psram_min=1673048
+I (66492) shiyu_ui: Memory menu-detail-open: internal=29811 largest=19456 psram=1748412 psram_largest=1703936 internal_min=7796 psram_min=1673048
+I (68471) shiyu_ui: Memory active-screen-loaded: internal=30163 largest=19456 psram=1740312 psram_largest=1703936 internal_min=7796 psram_min=1673048
+I (69123) cloud_sync: Memory after-api internal=31203 largest=19456 psram=1838892 psram_largest=1769472 internal_min=7796 psram_min=1673048
+I (69126) cloud_sync: Memory before-api internal=30223 largest=19456 psram=1702016 psram_largest=1638400 internal_min=7796 psram_min=1673048
+I (69771) shiyu_ui: Memory menu-detail-open: internal=30203 largest=19456 psram=1665968 psram_largest=1638400 internal_min=7796 psram_min=1665968
+I (71578) cloud_sync: Memory after-api internal=31207 largest=19456 psram=1835588 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (71580) cloud_sync: Memory before-menu-detail internal=31403 largest=19456 psram=1836244 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (71594) cloud_sync: Memory before-api internal=30411 largest=19456 psram=1809076 psram_largest=1736704 internal_min=7796 psram_min=1658200
+I (74342) cloud_sync: Memory after-api internal=31207 largest=19456 psram=1834896 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (74504) shiyu_ui: Memory menu-detail-ready: internal=31347 largest=19456 psram=1826408 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (75049) cloud_sync: Menu detail completed accepted=1 http=200 elapsed_ms=3468
+I (75049) cloud_sync: Memory after-menu-detail internal=31459 largest=19456 psram=1836000 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (75059) cloud_sync: Memory before-api internal=30479 largest=19456 psram=1829692 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (76494) shiyu_ui: Memory menu-detail-open: internal=30199 largest=19456 psram=1794756 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (77722) cloud_sync: Memory after-api internal=31403 largest=19456 psram=1835576 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (77724) cloud_sync: State: Photos synced
+I (77749) cloud_sync: Memory before-api internal=30399 largest=19456 psram=1832168 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (78285) shiyu_ui: Memory menu-detail-open: internal=30231 largest=19456 psram=1802700 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (81099) cloud_sync: Memory after-api internal=31403 largest=19456 psram=1835248 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (81101) cloud_sync: State: Kitchen bound - syncing
+I (81106) cloud_sync: Memory before-api internal=30407 largest=19456 psram=1765792 psram_largest=1703936 internal_min=7796 psram_min=1658200
+I (83866) cloud_sync: Memory after-api internal=31207 largest=19456 psram=1834872 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (83869) cloud_sync: Memory before-api internal=30223 largest=19456 psram=1697984 psram_largest=1638400 internal_min=7796 psram_min=1658200
+I (86633) cloud_sync: Memory after-api internal=31207 largest=19456 psram=1834376 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (86635) cloud_sync: Memory before-menu-detail internal=31207 largest=19456 psram=1835024 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (86648) cloud_sync: Memory before-api internal=30395 largest=19456 psram=1807848 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (89828) cloud_sync: Memory after-api internal=31011 largest=19456 psram=1833696 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (89998) shiyu_ui: Memory menu-detail-ready: internal=31303 largest=19456 psram=1825392 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (90574) cloud_sync: Menu detail completed accepted=1 http=200 elapsed_ms=3938
+I (90574) cloud_sync: Memory after-menu-detail internal=31455 largest=19456 psram=1834976 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (90583) cloud_sync: Memory before-api internal=30471 largest=19456 psram=1828668 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (90987) shiyu_ui: Memory MEAL: internal=30215 largest=19456 psram=1801988 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (93389) cloud_sync: Memory after-api internal=31195 largest=19456 psram=1833944 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (93391) cloud_sync: State: Photos synced
+I (93395) cloud_sync: Memory before-api internal=30187 largest=19456 psram=1828352 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (96379) shiyu_ui: Memory active-screen-loaded: internal=30191 largest=19456 psram=1799736 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (96388) shiyu_ui: Memory transient-release-scheduled: internal=30191 largest=19456 psram=1799680 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (96567) cloud_sync: Memory after-api internal=30663 largest=19456 psram=1845008 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (96569) cloud_sync: State: Kitchen bound - syncing
+I (96574) cloud_sync: Memory before-api internal=29791 largest=19456 psram=1775564 psram_largest=1703936 internal_min=7796 psram_min=1658200
+I (99226) cloud_sync: Memory after-api internal=31391 largest=19456 psram=1844868 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (99229) cloud_sync: Memory before-api internal=30379 largest=19456 psram=1707976 psram_largest=1638400 internal_min=7796 psram_min=1658200
+I (101990) cloud_sync: Memory after-api internal=31187 largest=19456 psram=1844572 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (101992) cloud_sync: Memory before-api internal=30383 largest=19456 psram=1838916 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (105369) cloud_sync: Memory after-api internal=31175 largest=19456 psram=1844512 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (105371) cloud_sync: State: Photos synced
+I (115561) shiyu_ui: Memory active-screen-loaded: internal=31419 largest=19456 psram=1834988 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (120375) cloud_sync: Memory before-api internal=30479 largest=19456 psram=1807612 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (120991) shiyu_ui: Memory INVENTORY: internal=30255 largest=19456 psram=1781144 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (123203) cloud_sync: Memory after-api internal=31223 largest=19456 psram=1813508 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (123205) cloud_sync: State: Kitchen bound - syncing
+I (123210) cloud_sync: Memory before-api internal=30439 largest=19456 psram=1744076 psram_largest=1703936 internal_min=7796 psram_min=1658200
+I (124596) shiyu_ui: Memory active-screen-loaded: internal=30263 largest=19456 psram=1710548 psram_largest=1703936 internal_min=7796 psram_min=1658200
+I (124606) shiyu_ui: Memory transient-release-scheduled: internal=30263 largest=19456 psram=1710080 psram_largest=1703936 internal_min=7796 psram_min=1658200
+I (125954) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821496 psram_largest=1769472 internal_min=7796 psram_min=1658200
+I (125957) cloud_sync: Memory before-api internal=30231 largest=19456 psram=1684632 psram_largest=1638400 internal_min=7796 psram_min=1658200
+I (128755) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821212 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (128757) cloud_sync: Memory before-api internal=30223 largest=19456 psram=1815576 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (131790) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821168 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (131792) cloud_sync: State: Photos synced
+I (146796) cloud_sync: Memory before-api internal=30495 largest=19456 psram=1815672 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (149912) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821668 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (149914) cloud_sync: State: Kitchen bound - syncing
+I (149919) cloud_sync: Memory before-api internal=30431 largest=19456 psram=1752216 psram_largest=1703936 internal_min=7796 psram_min=1646944
+I (151008) shiyu_ui: Memory HOME: internal=30251 largest=19456 psram=1718064 psram_largest=1703936 internal_min=7796 psram_min=1646944
+I (152987) cloud_sync: Memory after-api internal=31423 largest=19456 psram=1821528 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (152989) cloud_sync: Memory before-api internal=30419 largest=19456 psram=1684632 psram_largest=1638400 internal_min=7796 psram_min=1646944
+I (155751) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821212 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (155753) cloud_sync: Memory before-api internal=30239 largest=19456 psram=1815576 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (158822) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821180 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (158824) cloud_sync: State: Photos synced
+I (173828) cloud_sync: Memory before-api internal=30495 largest=19456 psram=1815684 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (176659) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821692 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (176661) cloud_sync: State: Kitchen bound - syncing
+I (176666) cloud_sync: Memory before-api internal=30431 largest=19456 psram=1752240 psram_largest=1703936 internal_min=7796 psram_min=1646944
+I (179405) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821548 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (179407) cloud_sync: Memory before-api internal=30419 largest=19456 psram=1684648 psram_largest=1638400 internal_min=7796 psram_min=1646944
+I (181020) shiyu_ui: Memory HOME: internal=30231 largest=19456 psram=1650152 psram_largest=1638400 internal_min=7796 psram_min=1646944
+I (182783) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821256 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (182785) cloud_sync: Memory before-api internal=30239 largest=19456 psram=1815600 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (184771) shiyu_ui: Memory before-ambient-load: internal=30231 largest=19456 psram=1782588 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (184776) shiyu_ui: Memory after-ambient-load: internal=30103 largest=19456 psram=1782588 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (185866) cloud_sync: Memory after-api internal=31031 largest=19456 psram=1821184 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (185868) cloud_sync: State: Photos synced
+I (200872) cloud_sync: Memory before-api internal=30495 largest=19456 psram=1815696 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (203979) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821684 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (203981) cloud_sync: State: Kitchen bound - syncing
+I (203986) cloud_sync: Memory before-api internal=30431 largest=19456 psram=1752236 psram_largest=1703936 internal_min=7796 psram_min=1646944
+I (207154) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821536 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (207156) cloud_sync: Memory before-api internal=30419 largest=19456 psram=1684652 psram_largest=1638400 internal_min=7796 psram_min=1646944
+I (209937) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821264 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (209939) cloud_sync: Memory before-api internal=30435 largest=19456 psram=1815604 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (211032) shiyu_ui: Memory periodic-ambient: internal=30219 largest=19456 psram=1782780 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (212582) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821200 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (212584) cloud_sync: State: Photos synced
+I (227588) cloud_sync: Memory before-api internal=30495 largest=19456 psram=1815700 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (230809) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821700 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (230810) cloud_sync: State: Kitchen bound - syncing
+I (230816) cloud_sync: Memory before-api internal=30431 largest=19456 psram=1752240 psram_largest=1703936 internal_min=7796 psram_min=1646944
+I (233368) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821548 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (233371) cloud_sync: Memory before-api internal=30419 largest=19456 psram=1684656 psram_largest=1638400 internal_min=7796 psram_min=1646944
+I (236236) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821244 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (236238) cloud_sync: Memory before-api internal=30435 largest=19456 psram=1815600 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (239000) cloud_sync: Memory after-api internal=31227 largest=19456 psram=1821200 psram_largest=1769472 internal_min=7796 psram_min=1646944
+I (239002) cloud_sync: State: Photos synced
