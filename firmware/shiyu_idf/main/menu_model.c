@@ -335,3 +335,25 @@ void menu_model_bind_household(const char *household)
     xSemaphoreGive(lock);
     if(mismatch) menu_model_connection(false,false);
 }
+
+void menu_model_cancel_detail(void) {
+    xSemaphoreTake(lock,portMAX_DELAY);
+    generation++;requested=false;pending[0]=0;detail_state=0;
+    xSemaphoreGive(lock);
+}
+bool menu_model_retry_detail(unsigned g) {
+    xSemaphoreTake(lock,portMAX_DELAY);
+    bool ok=available&&g==generation&&pending[0];
+    if(ok)requested=true;
+    xSemaphoreGive(lock);
+    return ok;
+}
+
+bool menu_model_expire_detail(const char *id) {
+    xSemaphoreTake(lock,portMAX_DELAY);
+    /* Revocation/unbinding may remove the queue before the UI deadline. */
+    bool expire=!pending[0]||(!strcmp(id,pending)&&detail_state==0);
+    if(expire&&pending[0]){generation++;requested=false;pending[0]=0;}
+    xSemaphoreGive(lock);
+    return expire;
+}

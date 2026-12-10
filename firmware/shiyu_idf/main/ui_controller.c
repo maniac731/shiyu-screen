@@ -145,6 +145,9 @@ static unsigned s_home_stock_indices[3];
 static lv_obj_t *s_menu_previous,*s_menu_next;
 static char s_menu_selected[37];
 static int s_modal_kind;
+static lv_obj_t *s_detail_retry;
+static int64_t s_detail_deadline;
+static bool s_detail_timed_out;
 static void close_detail(void);
 static void refresh_menu_ui(bool force);
 static void create_detail_modal(void);
@@ -219,11 +222,13 @@ static const char *get_active_screen_name(active_screen_t screen);
 
 static void log_memory(const char *stage)
 {
-    ESP_LOGI(TAG, "Memory %s: internal=%u largest=%u psram=%u psram_largest=%u", stage,
+    ESP_LOGI(TAG, "Memory %s: internal=%u largest=%u psram=%u psram_largest=%u internal_min=%u psram_min=%u", stage,
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 }
 
 static void log_layout_geometry(const char *name, lv_obj_t *object)
@@ -620,6 +625,9 @@ static void on_password_back(lv_event_t *event)
 static void on_state_timer(lv_timer_t *timer)
 {
     LV_UNUSED(timer);
+    static int64_t memory_tick;
+    int64_t now=esp_timer_get_time();
+    if(now-memory_tick>=30000000LL){log_memory(s_ui.mode==MODE_AMBIENT?"periodic-ambient":get_active_screen_name(s_ui.active_screen));memory_tick=now;}
     refresh_inventory_ui(false);
     refresh_menu_ui(false);
 
@@ -650,13 +658,20 @@ static void on_home_stock(lv_event_t *e) {
     s_modal_kind=1;
     refresh_inventory_ui(true);
 }
+static void begin_menu_detail(const char *id) {
+    s_detail_deadline=esp_timer_get_time()+20000000LL;s_detail_timed_out=false;
+    if(!s_dish)s_dish=heap_caps_calloc(1,sizeof(*s_dish),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+    if(s_dish&&menu_model_detail(id,s_dish))s_detail_deadline=0;
+    else cloud_sync_request_menu_detail(id);
+    log_memory("menu-detail-open");
+}
 static void on_dish(lv_event_t *e) {
     const char *id=lv_event_get_user_data(e);
     if(!id||!*id)return;
     strlcpy(s_menu_selected,id,37);
     create_detail_modal();
     s_modal_kind=2;
-    cloud_sync_request_menu_detail(id);
+    begin_menu_detail(id);
     refresh_menu_ui(true);
 }
 static char s_home_dish_ids[2][37],s_menu_ids[6][37];
@@ -863,6 +878,8 @@ static void create_inventory(void)
 
 static void close_detail(void) {
     if(!s_modal)return;
+    if(s_modal_kind==2)menu_model_cancel_detail();
+    s_detail_deadline=0;s_detail_timed_out=false;s_detail_retry=NULL;
     lv_obj_t *old=s_modal;
     s_modal=NULL;
     s_modal_kind=0;
@@ -873,6 +890,10 @@ static void close_detail(void) {
 }
 static void dismiss_detail(lv_event_t *e) {
     if(lv_event_get_target(e)==lv_event_get_current_target(e))close_detail();
+}
+static void retry_menu_detail(lv_event_t *e) {
+    if(lv_event_get_code(e)!=LV_EVENT_CLICKED)return;
+    begin_menu_detail(s_menu_selected);refresh_menu_ui(true);
 }
 static void create_detail_modal(void) {
     close_detail();
@@ -905,6 +926,11 @@ static void create_detail_modal(void) {
     lv_obj_set_width(s_ui.food_detail_quantity,LV_PCT(98));
     s_ui.food_detail_status=make_label(dialog,"",28,414,SHIYU_COLOR_SECONDARY,UI_FONT_BODY);
     lv_obj_align(s_ui.food_detail_status,LV_ALIGN_BOTTOM_LEFT,28,-22);
+    lv_obj_set_width(s_ui.food_detail_status,LV_PCT(70));
+    s_detail_retry=make_button(dialog,0,0,110,50,SHIYU_COLOR_ACCENT,"重试");
+    lv_obj_align(s_detail_retry,LV_ALIGN_BOTTOM_RIGHT,-20,-16);
+    lv_obj_add_event_cb(s_detail_retry,retry_menu_detail,LV_EVENT_CLICKED,NULL);
+    lv_obj_add_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);
 }
 static void menu_page_change(lv_event_t *e) {
     int step=(int)(intptr_t)lv_event_get_user_data(e);
@@ -930,6 +956,10 @@ static void create_meal(void) {
     lv_obj_add_event_cb(back,menu_page_change,LV_EVENT_CLICKED,(void *)(intptr_t)1);
 }
 static void refresh_menu_ui(bool force) {
+    if(s_modal&&s_modal_kind==2&&s_detail_deadline&&esp_timer_get_time()>=s_detail_deadline){
+        if(menu_model_expire_detail(s_menu_selected)){s_detail_timed_out=true;log_memory("menu-detail-timeout");}
+        s_detail_deadline=0;force=true;
+    }
     static unsigned previous=~0U,previous_stock=~0U;
     static bool previous_current,previous_online;
     unsigned n,sn,stock_count,stock_serial;
@@ -942,7 +972,16 @@ static void refresh_menu_ui(bool force) {
     previous_current=current;
     previous_online=on;
     if(!s_dish)s_dish=heap_caps_calloc(1,sizeof(*s_dish),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
-    if(!s_dish)return;
+    if(!s_dish){
+        if(s_modal&&s_modal_kind==2){
+            s_detail_deadline=0;
+            lv_label_set_text(s_ui.food_detail_name,"菜品详情");
+            lv_label_set_text(s_ui.food_detail_quantity,"内存不足，暂时无法显示，请重试");
+            if(s_detail_retry)lv_obj_remove_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);
+            log_memory("menu-detail-model-allocation-failed");
+        }
+        return;
+    }
     const char *status=!known?"等待菜单同步":!on||!stock_online?"离线 · 上次推荐":!current||!stock_known?"上次推荐 · 更新中":"已同步";
     lv_label_set_text(s_home_status,status);
     for(unsigned i=0;i<2;i++) {
@@ -997,6 +1036,9 @@ static void refresh_menu_ui(bool force) {
     }
     if(s_modal&&s_modal_kind==2) {
         if(menu_model_detail(s_menu_selected,s_dish)) {
+            if(s_detail_deadline)log_memory("menu-detail-ready");
+            s_detail_deadline=0;s_detail_timed_out=false;
+            if(s_detail_retry)lv_obj_add_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);
             lv_label_set_text(s_ui.food_detail_name,s_dish->name);
             char *body=heap_caps_calloc(10000,1,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
             if(body) {
@@ -1013,13 +1055,24 @@ static void refresh_menu_ui(bool force) {
                 snprintf(body+used,10000-used,"\n%s",s_dish->notes);
                 lv_label_set_text(s_ui.food_detail_quantity,body);
                 free(body);
+            } else {
+                lv_label_set_text(s_ui.food_detail_quantity,"内存不足，暂时无法显示，请重试");
+                if(s_detail_retry)lv_obj_remove_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);
+                log_memory("menu-detail-render-failed");
             }
             lv_label_set_text(s_ui.food_detail_status,status);
         }
         else {
             int state=menu_model_detail_state(s_menu_selected);
-            lv_label_set_text(s_ui.food_detail_name,"菜品详情");
-            lv_label_set_text(s_ui.food_detail_quantity,state==404?"菜品已删除，请查看更新后的菜单":state<0?"暂时无法载入，请关闭后重试":on?"正在载入菜品详情":"离线，联网后重新打开查看详情");
+            if(!s_detail_deadline&&!s_detail_timed_out&&state>=0&&state!=404){
+                s_detail_deadline=esp_timer_get_time()+20000000LL;
+                cloud_sync_request_menu_detail(s_menu_selected);
+            }
+            const char *name="菜品详情";menu_summary_t row;
+            for(unsigned i=0;i<n;i++)if(menu_model_row(i,&row)&&!strcmp(row.id,s_menu_selected)){name=row.name;break;}
+            lv_label_set_text(s_ui.food_detail_name,name);
+            if(s_detail_retry){if(state<0||state==404||s_detail_timed_out)lv_obj_remove_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(s_detail_retry,LV_OBJ_FLAG_HIDDEN);}
+            lv_label_set_text(s_ui.food_detail_quantity,s_detail_timed_out?"载入超时，请检查网络后重试":state==404?"菜品已删除，请查看更新后的菜单":state<0?"暂时无法载入，请重试":"正在载入菜品详情");
             lv_label_set_text(s_ui.food_detail_status,"");
         }
     }

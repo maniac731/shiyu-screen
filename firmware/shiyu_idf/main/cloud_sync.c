@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include "esp_random.h"
+#include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_http_client.h"
@@ -29,11 +30,13 @@ static credentials_t s_credentials;
 static TaskHandle_t s_task;
 static void memory(const char *stage)
 {
-    ESP_LOGI("cloud_sync", "Memory %s internal=%u largest=%u psram=%u psram_largest=%u", stage,
+    ESP_LOGI("cloud_sync", "Memory %s internal=%u largest=%u psram=%u psram_largest=%u internal_min=%u psram_min=%u", stage,
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
         (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-        (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+        (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 }
 static void status(const char *text, const char *url)
 {
@@ -131,14 +134,21 @@ static bool download(const char *url)
     return ok;
 }
 
-static void service_menu_detail(void)
+static bool service_menu_detail(bool priority)
 {
     char id[37];unsigned generation;
-    if(!menu_model_pending(id,&generation))return;
+    if(!menu_model_pending(id,&generation))return false;
+    const int64_t started=esp_timer_get_time();memory("before-menu-detail");
     int code=0;cJSON *j=request_photo("menu_detail",id,&code);
-    if(!j||!menu_model_accept_detail(j,id,generation))menu_model_detail_failed(generation,code);
+    bool accepted=j&&menu_model_accept_detail(j,id,generation);
+    if(!accepted) {
+        if(priority&&code!=403)menu_model_retry_detail(generation);
+        else menu_model_detail_failed(generation,code);
+    }
+    ESP_LOGI("cloud_sync","Menu detail completed accepted=%d http=%d elapsed_ms=%lld",accepted,code,(long long)((esp_timer_get_time()-started)/1000));
     if(code==403){menu_model_connection(false,false);inventory_model_connection(false,false);}
-    cJSON_Delete(j);
+    cJSON_Delete(j);memory("after-menu-detail");
+    return code==403;
 }
 
 static void clock_synced(struct timeval *tv)
@@ -149,7 +159,7 @@ static void clock_synced(struct timeval *tv)
 static void worker(void *arg)
 {
     (void)arg; bool enrolled=false, revoked=false, want_pair=false; time_t pairing_deadline=0; char binding_url[256]="";
-    bool clock_started=false;
+    bool clock_started=false, binding_validated=false;
     while(true) {
         uint32_t wake=0; xTaskNotifyWait(0,UINT32_MAX,&wake,pdMS_TO_TICKS(15000));
         bool pair_requested=(wake&WAKE_PAIR)!=0;
@@ -160,7 +170,7 @@ static void worker(void *arg)
             status("QR expired - waiting for refresh",NULL);
         }
         if(revoked){inventory_model_connection(false,false);menu_model_connection(false,false);status("Device disabled",NULL);continue;}
-        if(!online()){inventory_model_connection(false,true);menu_model_connection(false,true);status("Waiting for Wi-Fi",NULL);continue;}
+        if(!online()){binding_validated=false;inventory_model_connection(false,true);menu_model_connection(false,true);status("Waiting for Wi-Fi",NULL);continue;}
         if(!clock_started) {
             esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
             esp_sntp_setservername(0,"ntp.aliyun.com");
@@ -170,12 +180,14 @@ static void worker(void *arg)
             esp_sntp_init(); clock_started=true;
         }
         if(time(NULL)<1700000000){status("Waiting for secure clock",NULL);continue;}
+        if(binding_validated&&service_menu_detail(true))binding_validated=false;
         int code=0;
         if(!enrolled){cJSON *result=request("enroll",&code);if(!result){status("Cloud unavailable - retrying",NULL);continue;}enrolled=true;cJSON_Delete(result);}
         cJSON *state=request("status",&code);
         if(!state){if(code==403){revoked=true;inventory_model_connection(false,false);menu_model_connection(false,false);status("Device disabled",NULL);}else status("Cloud unavailable - retrying",NULL);continue;}
         bool bound=!strcmp(string(state,"state"),"bound");cJSON_Delete(state);
         if(!bound){
+            binding_validated=false;
             inventory_model_connection(false,false);menu_model_connection(false,false);
             if(want_pair) {
                 binding_url[0] = 0;
@@ -205,14 +217,14 @@ static void worker(void *arg)
         }
         char household[37];inventory_model_household(household);
         menu_model_bind_household(household);
-        /* Detail/menu reads require this cycle's validated inventory identity. */
-        service_menu_detail();
+        binding_validated=true;
+        /* Refresh menu revision before retrying an outdated priority detail. */
         menu_model_revision(revision);
         cJSON *menu=request_photo("menu",revision,&code);
         if(!menu||!menu_model_accept(menu))menu_model_connection(false,code!=403);
         cJSON_Delete(menu);
         if(code==403){revoked=true;inventory_model_connection(false,false);menu_model_connection(false,false);continue;}
-        service_menu_detail();
+        service_menu_detail(false);
         cJSON *manifest=request("album",&code);
         if(!manifest){status("Sync unavailable - keeping photos",NULL);continue;}
         cJSON *photos=cJSON_GetObjectItemCaseSensitive(manifest,"photos");
@@ -222,7 +234,7 @@ static void worker(void *arg)
         if(count && !photo_storage_reconcile(ids,count)){status("Cache save failed",NULL);cJSON_Delete(manifest);continue;}
         bool capacity_limited=false,download_failed=false;
         cJSON_ArrayForEach(photo,photos){
-            service_menu_detail();
+            service_menu_detail(false);
             const char *id=string(photo,"id");
             if(strlen(id)!=36||photo_storage_contains(id))continue;
             cJSON *size=cJSON_GetObjectItemCaseSensitive(photo,"bytes");

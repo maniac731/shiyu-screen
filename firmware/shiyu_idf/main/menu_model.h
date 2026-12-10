@@ -25,3 +25,7 @@ void menu_model_detail_failed(unsigned generation,int code);
 int menu_model_detail_state(const char *id);
 
 void menu_model_bind_household(const char *household);
+
+void menu_model_cancel_detail(void);
+bool menu_model_retry_detail(unsigned generation);
+bool menu_model_expire_detail(const char *id);

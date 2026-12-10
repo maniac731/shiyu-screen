@@ -37,6 +37,18 @@ int main(int argc,char **argv){assert(argc==3);paths[0]=argv[1];paths[1]=argv[2]
  j=menu(1);cJSON_ReplaceItemInObject(cJSON_GetArrayItem(cJSON_GetObjectItem(j,"items"),0),"available_count",cJSON_CreateNumber(2));assert(!menu_model_accept(j));cJSON_Delete(j);
  j=menu(1);assert(menu_model_accept(j));cJSON_Delete(j);unsigned g=menu_model_request(ID);char id[37];unsigned taken;assert(menu_model_pending(id,&taken)&&taken==g);menu_model_request(OTHER);j=base("menu_detail");cJSON_AddItemToObject(j,"dish",full(ID));assert(!menu_model_accept_detail(j,ID,g));cJSON_Delete(j);
  g=menu_model_request(ID);j=base("menu_detail");cJSON_AddItemToObject(j,"dish",full(ID));assert(menu_model_accept_detail(j,ID,g));assert(menu_model_detail(ID,d));cJSON_ReplaceItemInObject(j,"household_id",cJSON_CreateString(OTHER));assert(!menu_model_accept_detail(j,ID,g));cJSON_Delete(j);
+
+ g=menu_model_request(ID);assert(!menu_model_expire_detail(OTHER));assert(menu_model_expire_detail(ID));assert(!menu_model_pending(id,&taken));assert(!menu_model_retry_detail(g));
+ g=menu_model_request(ID);menu_model_detail_failed(g,500);assert(!menu_model_expire_detail(ID));
+ menu_model_cancel_detail();assert(menu_model_expire_detail(ID)); /* queue cleared before deadline */
+ /* Priority retries are generation guarded; closing/timeout rejects late replies. */
+ g=menu_model_request(ID);assert(menu_model_pending(id,&taken));assert(menu_model_retry_detail(g));assert(menu_model_pending(id,&taken)&&taken==g);
+ menu_model_request(OTHER);assert(!menu_model_retry_detail(g));assert(menu_model_pending(id,&taken)&&!strcmp(id,OTHER));
+ g=menu_model_request(ID);menu_model_cancel_detail();assert(!menu_model_pending(id,&taken));assert(!menu_model_retry_detail(g));
+ j=base("menu_detail");cJSON_AddItemToObject(j,"dish",full(ID));assert(!menu_model_accept_detail(j,ID,g));cJSON_Delete(j);
+ g=menu_model_request(ID);j=base("menu_detail");cJSON_AddItemToObject(j,"dish",full(ID));
+ cJSON_GetObjectItem(j,"revision")->valuestring[0]='c';assert(!menu_model_accept_detail(j,ID,g));cJSON_GetObjectItem(j,"revision")->valuestring[0]='a';
+ cJSON_GetObjectItem(j,"inventory_revision")->valuestring[0]='c';assert(!menu_model_accept_detail(j,ID,g));cJSON_GetObjectItem(j,"inventory_revision")->valuestring[0]='b';assert(menu_model_accept_detail(j,ID,g));cJSON_Delete(j);
  j=full(ID);cJSON *ingredients=cJSON_GetObjectItem(j,"ingredients");for(unsigned i=1;i<31;i++)cJSON_AddItemToArray(ingredients,cJSON_Duplicate(cJSON_GetArrayItem(ingredients,0),true));assert(!dish(j,d));cJSON_Delete(j);
  menu_model_connection(false,false);assert(!menu_model_detail(ID,d)&&!menu_model_meta(&n,&on,&sn,&current));assert(!menu_model_pending(id,&taken));menu_model_identity(OTHER);assert(!menu_model_meta(&n,&on,&sn,&current));menu_model_identity(ID);assert(!menu_model_meta(&n,&on,&sn,&current));j=menu(1);assert(menu_model_accept(j));cJSON_Delete(j);
  /* Restore the real double-slot file, then corrupt the latest slot and recover the other. */
