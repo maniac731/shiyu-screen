@@ -15,3 +15,5 @@
 字库复现与真机门禁见 [2026-12-09 字体记录](../../docs/testing/2026-12-09-font-coverage.md)，专项检查：`python3 tests/test_font_coverage.py`。
 
 菜品详情优先请求、20秒等待上限与内存观测见 [2026-12-10 测试门禁](../../docs/testing/2026-12-10-menu-detail-loading.md)。编译完成不代表真机内存余量已测量。
+
+内部RAM分配诊断使用独立配置/产物，见 [追踪说明](../../docs/testing/2026-12-10-internal-ram-trace.md)。正常构建不启用分配钩子；诊断编译完成后仍需单独授权烧录，取得数据后再选单项优化。

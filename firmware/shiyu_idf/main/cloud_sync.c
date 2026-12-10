@@ -1,3 +1,4 @@
+#include "memory_trace.h"
 #include "cloud_sync.h"
 #include <string.h>
 #include <stdio.h>
@@ -138,6 +139,7 @@ static bool service_menu_detail(bool priority)
 {
     char id[37];unsigned generation;
     if(!menu_model_pending(id,&generation))return false;
+    bool trace_detail=shiyu_memory_trace_begin("menu-detail-window");
     const int64_t started=esp_timer_get_time();memory("before-menu-detail");
     int code=0;cJSON *j=request_photo("menu_detail",id,&code);
     bool accepted=j&&menu_model_accept_detail(j,id,generation);
@@ -148,6 +150,7 @@ static bool service_menu_detail(bool priority)
     ESP_LOGI("cloud_sync","Menu detail completed accepted=%d http=%d elapsed_ms=%lld",accepted,code,(long long)((esp_timer_get_time()-started)/1000));
     if(code==403){menu_model_connection(false,false);inventory_model_connection(false,false);}
     cJSON_Delete(j);memory("after-menu-detail");
+    shiyu_memory_trace_end(trace_detail);
     return code==403;
 }
 

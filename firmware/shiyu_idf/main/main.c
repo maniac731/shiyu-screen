@@ -1,3 +1,4 @@
+#include "memory_trace.h"
 #include <assert.h>
 
 #include "esp_log.h"
@@ -208,6 +209,8 @@ void app_main(void)
         ESP_LOGE(TAG, "Unable to create network UI queue");
     }
 
+    shiyu_memory_trace_init();
+    bool trace_wifi=shiyu_memory_trace_begin("wifi-init-window");
     /* Reserve Wi-Fi's internal-only buffers before creating optional UI pages. */
     log_memory("before-wifi-manager-init");
     esp_err_t wifi_result = s_network_ui_queue == NULL
@@ -219,6 +222,8 @@ void app_main(void)
         ESP_LOGE(TAG, "Wi-Fi manager unavailable: %s", esp_err_to_name(wifi_result));
     }
     log_memory("after-wifi-manager-init");
+    shiyu_memory_trace_end(trace_wifi);
+    bool trace_ui=shiyu_memory_trace_begin("resident-ui-window");
 
     ESP_LOGI(TAG, "Create Shi Yu minimum state prototype");
     if (esp_lv_adapter_lock(-1) == ESP_OK) {
@@ -239,6 +244,7 @@ void app_main(void)
         ESP_LOGE(TAG, "Unable to create network UI task");
     }
     log_memory("after-resident-ui");
+    shiyu_memory_trace_end(trace_ui);
     esp_err_t cloud_result = cloud_sync_init();
     if (cloud_result != ESP_OK) ESP_LOGE(TAG, "Cloud worker unavailable: %s", esp_err_to_name(cloud_result));
 }
