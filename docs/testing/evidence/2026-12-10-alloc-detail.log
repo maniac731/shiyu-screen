@@ -1,0 +1,270 @@
+I (1875) shiyu_idf: Memory after-lvgl: internal=56283 largest=31744 psram=3132524
+I (1877) alloc_trace: PSRAM records=2048 bytes=42496; task-context INTERNAL only; ISR excluded
+I (1885) shiyu_idf: Memory before-wifi-manager-init: internal=55831 largest=31744 psram=3090020
+I (1894) wifi_manager: Memory before-wifi-init: internal=46803 largest=31744 psram=3089040
+I (1996) wifi_manager: Memory after-wifi-init: internal=27331 largest=18432 psram=3080976
+I (2048) wifi_manager: Memory station-started: internal=25343 largest=17408 psram=3073268
+I (2048) shiyu_idf: Memory after-wifi-manager-init: internal=25227 largest=17408 psram=3073268
+I (2058) alloc_trace: stage=wifi-init-window alloc_records=135 capacity=2048 dropped=0 allocated_bytes=31080 free_events=17 ungrouped=0 internal_before=55831 internal_after=25415 global_internal_min=7796
+I (2076) alloc_trace: group=0 allocated_bytes=17400 count=25
+I (2081) alloc_trace: pc[0]=0x4037a3a1
+I (2085) alloc_trace: pc[1]=0x4037a3c1
+I (2088) alloc_trace: pc[2]=0x40379f3d
+I (2092) alloc_trace: pc[3]=0x403854f5
+I (2095) alloc_trace: group=1 allocated_bytes=9152 count=9
+I (2100) alloc_trace: pc[0]=0x4037a3a1
+I (2104) alloc_trace: pc[1]=0x4037a3c1
+I (2107) alloc_trace: pc[2]=0x40379f3d
+I (2111) alloc_trace: pc[3]=0x4037e249
+I (2114) alloc_trace: group=2 allocated_bytes=3440 count=25
+I (2120) alloc_trace: pc[0]=0x4037a3a1
+I (2123) alloc_trace: pc[1]=0x4037a3c1
+I (2127) alloc_trace: pc[2]=0x4037a52f
+I (2130) alloc_trace: pc[3]=0x4037a174
+I (2134) alloc_trace: group=3 allocated_bytes=644 count=49
+I (2139) alloc_trace: pc[0]=0x4037a3a1
+I (2142) alloc_trace: pc[1]=0x4037a3c1
+I (2146) alloc_trace: pc[2]=0x40379f90
+I (2149) alloc_trace: pc[3]=0x4038c481
+I (2153) alloc_trace: group=4 allocated_bytes=312 count=20
+I (2158) alloc_trace: pc[0]=0x4037a3a1
+I (2161) alloc_trace: pc[1]=0x4037a3c1
+I (2165) alloc_trace: pc[2]=0x40379f90
+I (2168) alloc_trace: pc[3]=0x4038c44d
+I (2172) alloc_trace: group=5 allocated_bytes=84 count=1
+I (2177) alloc_trace: pc[0]=0x4037a3a1
+I (2180) alloc_trace: pc[1]=0x4037a3c1
+I (2184) alloc_trace: pc[2]=0x40379f3d
+I (2187) alloc_trace: pc[3]=0x420fa993
+I (2191) alloc_trace: group=6 allocated_bytes=32 count=4
+I (2196) alloc_trace: pc[0]=0x4037a3a1
+I (2199) alloc_trace: pc[1]=0x4037a3c1
+I (2203) alloc_trace: pc[2]=0x40379f90
+I (2206) alloc_trace: pc[3]=0x4038c4bd
+I (2210) alloc_trace: group=7 allocated_bytes=8 count=1
+I (2214) alloc_trace: pc[0]=0x4037a3a1
+I (2218) alloc_trace: pc[1]=0x4037a3c1
+I (2221) alloc_trace: pc[2]=0x40379f3d
+I (2225) alloc_trace: pc[3]=0x42109d35
+I (2228) alloc_trace: group=8 allocated_bytes=8 count=1
+I (2233) alloc_trace: pc[0]=0x4037a3a1
+I (2237) alloc_trace: pc[1]=0x4037a3c1
+I (2240) alloc_trace: pc[2]=0x40379f3d
+I (2244) alloc_trace: pc[3]=0x42134493
+I (2300) shiyu_ui: Memory active-screen-loaded: internal=15095 largest=7680 psram=3060112 psram_largest=3014656 internal_min=7796 psram_min=3060112
+I (2305) shiyu_ui: Memory resident-ui-created: internal=15095 largest=7680 psram=3060112 psram_largest=3014656 internal_min=7796 psram_min=3060112
+I (2473) shiyu_idf: Memory after-resident-ui: internal=15251 largest=7680 psram=1826800
+I (2489) alloc_trace: stage=resident-ui-window alloc_records=898 capacity=2048 dropped=0 allocated_bytes=122992 free_events=147 ungrouped=0 internal_before=25415 internal_after=15251 global_internal_min=5740
+I (2497) alloc_trace: group=0 allocated_bytes=94208 count=23
+I (2507) alloc_trace: pc[0]=0x4037a3a1
+I (2507) alloc_trace: pc[1]=0x4037a3c1
+I (2518) alloc_trace: pc[2]=0x40379f3d
+I (2518) alloc_trace: pc[3]=0x40392a09
+I (2518) alloc_trace: group=1 allocated_bytes=11681 count=438
+I (2530) alloc_trace: pc[0]=0x4037a4a7
+I (2530) alloc_trace: pc[1]=0x4037a001
+I (2530) alloc_trace: pc[2]=0x4038c45d
+I (2532) alloc_trace: pc[3]=0x42043576
+I (2535) alloc_trace: group=2 allocated_bytes=6331 count=285
+I (2541) alloc_trace: pc[0]=0x4037a3a1
+I (2544) alloc_trace: pc[1]=0x4037a3c1
+I (2548) alloc_trace: pc[2]=0x40379f90
+I (2551) alloc_trace: pc[3]=0x4038c44d
+I (2555) alloc_trace: group=3 allocated_bytes=5312 count=7
+I (2560) alloc_trace: pc[0]=0x4037a3a1
+I (2563) alloc_trace: pc[1]=0x4037a3c1
+I (2567) alloc_trace: pc[2]=0x4037a52f
+I (2570) alloc_trace: pc[3]=0x4037a115
+I (2574) alloc_trace: group=4 allocated_bytes=3584 count=3
+I (2579) alloc_trace: pc[0]=0x4037a3a1
+I (2582) alloc_trace: pc[1]=0x4037a1c6
+I (2586) alloc_trace: pc[2]=0x42004271
+I (2589) alloc_trace: pc[3]=0x4201edae
+I (2593) alloc_trace: group=5 allocated_bytes=800 count=131
+I (2598) alloc_trace: pc[0]=0x4037a3a1
+I (2602) alloc_trace: pc[1]=0x4037a3ea
+I (2605) alloc_trace: pc[2]=0x4037a001
+I (2609) alloc_trace: pc[3]=0x4038c45d
+I (2612) alloc_trace: group=6 allocated_bytes=592 count=4
+I (2617) alloc_trace: pc[0]=0x4037a3a1
+I (2621) alloc_trace: pc[1]=0x4037a3c1
+I (2624) alloc_trace: pc[2]=0x40379f3d
+I (2628) alloc_trace: pc[3]=0x403854f5
+I (2631) alloc_trace: group=7 allocated_bytes=360 count=2
+I (2636) alloc_trace: pc[0]=0x4037a3a1
+I (2640) alloc_trace: pc[1]=0x4037a3c1
+I (2643) alloc_trace: pc[2]=0x40379f3d
+I (2647) alloc_trace: pc[3]=0x4037e249
+I (2650) alloc_trace: group=8 allocated_bytes=112 count=4
+I (2655) alloc_trace: pc[0]=0x4037a3a1
+I (2712) alloc_trace: pc[1]=0x4037a4fe
+I (2714) alloc_trace: pc[2]=0x4037a001
+I (2722) alloc_trace: pc[3]=0x4038c45d
+I (2725) alloc_trace: group=9 allocated_bytes=12 count=1
+I (2734) alloc_trace: pc[0]=0x4037a3a1
+I (2737) alloc_trace: pc[1]=0x4037a4b3
+I (2741) alloc_trace: pc[2]=0x4037a001
+I (2744) alloc_trace: pc[3]=0x4038c45d
+I (4003) wifi_manager: Memory station-online: internal=19323 largest=7680 psram=1818436
+I (17748) cloud_sync: State: Waiting for secure clock
+I (30831) shiyu_ui: Memory HOME: internal=19063 largest=7680 psram=1818228 psram_largest=1802240 internal_min=5740 psram_min=1747200
+I (32748) cloud_sync: Memory before-api internal=18083 largest=7680 psram=1811924 psram_largest=1802240 internal_min=5740 psram_min=1747200
+I (36258) cloud_sync: Memory after-api internal=18551 largest=7680 psram=1817672 psram_largest=1769472 internal_min=5740 psram_min=1747136
+I (36259) cloud_sync: Memory before-api internal=17563 largest=7680 psram=1811616 psram_largest=1802240 internal_min=5740 psram_min=1747136
+I (39228) cloud_sync: Memory after-api internal=18343 largest=7680 psram=1817472 psram_largest=1769472 internal_min=5740 psram_min=1747136
+I (39230) cloud_sync: State: Kitchen bound - syncing
+I (39235) cloud_sync: Memory before-api internal=17735 largest=7680 psram=1748044 psram_largest=1736704 internal_min=5740 psram_min=1747136
+I (41993) cloud_sync: Memory after-api internal=17963 largest=7680 psram=1817120 psram_largest=1703936 internal_min=5740 psram_min=1708784
+I (41995) cloud_sync: Memory before-api internal=16963 largest=7680 psram=1680248 psram_largest=1671168 internal_min=5740 psram_min=1680184
+I (43308) shiyu_ui: Memory active-screen-loaded: internal=15259 largest=7680 psram=1644212 psram_largest=1638400 internal_min=5740 psram_min=1641512
+I (44304) shiyu_ui: Memory menu-detail-open: internal=10427 largest=7680 psram=1644168 psram_largest=1638400 internal_min=5740 psram_min=1637700
+I (44758) cloud_sync: Memory after-api internal=11551 largest=7680 psram=1812824 psram_largest=1638400 internal_min=5740 psram_min=1637700
+I (44759) cloud_sync: Memory before-menu-detail internal=11551 largest=7680 psram=1813524 psram_largest=1638400 internal_min=5740 psram_min=1637700
+I (44773) cloud_sync: Memory before-api internal=10735 largest=7680 psram=1786356 psram_largest=1638400 internal_min=5740 psram_min=1637700
+I (47588) cloud_sync: Memory after-api internal=11535 largest=7680 psram=1812144 psram_largest=1638400 internal_min=5740 psram_min=1637700
+I (47727) shiyu_ui: Memory menu-detail-ready: internal=11347 largest=7680 psram=1804088 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (48295) cloud_sync: Menu detail completed accepted=1 http=200 elapsed_ms=3535
+I (48295) cloud_sync: Memory after-menu-detail internal=11791 largest=7680 psram=1813404 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (48307) alloc_trace: stage=menu-detail-window alloc_records=1173 capacity=2048 dropped=0 allocated_bytes=49578 free_events=838 ungrouped=0 internal_before=11551 internal_after=11791 global_internal_min=3696
+I (48322) alloc_trace: group=0 allocated_bytes=20480 count=5
+I (48327) alloc_trace: pc[0]=0x4037a3a1
+I (48331) alloc_trace: pc[1]=0x4037a3c1
+I (48334) alloc_trace: pc[2]=0x40379f3d
+I (48338) alloc_trace: pc[3]=0x40392a09
+I (48342) alloc_trace: group=1 allocated_bytes=12218 count=580
+I (48347) alloc_trace: pc[0]=0x4037a3a1
+I (48351) alloc_trace: pc[1]=0x4037a3c1
+I (48354) alloc_trace: pc[2]=0x40379f90
+I (48358) alloc_trace: pc[3]=0x4038c44d
+I (48361) alloc_trace: group=2 allocated_bytes=8052 count=335
+I (48367) alloc_trace: pc[0]=0x4037a4a7
+I (48370) alloc_trace: pc[1]=0x4037a001
+I (48374) alloc_trace: pc[2]=0x4038c45d
+I (48377) alloc_trace: pc[3]=0x42043576
+I (48381) alloc_trace: group=3 allocated_bytes=5660 count=31
+I (48386) alloc_trace: pc[0]=0x4037a3a1
+I (48390) alloc_trace: pc[1]=0x4037a3c1
+I (48394) alloc_trace: pc[2]=0x40379f3d
+I (48397) alloc_trace: pc[3]=0x4037e249
+I (48401) alloc_trace: group=4 allocated_bytes=1721 count=110
+I (48406) alloc_trace: pc[0]=0x4037a3a1
+I (48410) alloc_trace: pc[1]=0x4037a3c1
+I (48413) alloc_trace: pc[2]=0x40379f90
+I (48417) alloc_trace: pc[3]=0x4038c481
+I (48420) alloc_trace: group=5 allocated_bytes=516 count=84
+I (48426) alloc_trace: pc[0]=0x4037a3a1
+I (48429) alloc_trace: pc[1]=0x4037a3ea
+I (48433) alloc_trace: pc[2]=0x4037a001
+I (48436) alloc_trace: pc[3]=0x4038c45d
+I (48440) alloc_trace: group=6 allocated_bytes=352 count=11
+I (48445) alloc_trace: pc[0]=0x4037a3a1
+I (48449) alloc_trace: pc[1]=0x4037a3c1
+I (48452) alloc_trace: pc[2]=0x4037a52f
+I (48456) alloc_trace: pc[3]=0x4037a174
+I (48459) alloc_trace: group=7 allocated_bytes=196 count=5
+I (48465) alloc_trace: pc[0]=0x4037a3a1
+I (48468) alloc_trace: pc[1]=0x4037a3c1
+I (48472) alloc_trace: pc[2]=0x40379f90
+I (48475) alloc_trace: pc[3]=0x4038c4bd
+I (48479) alloc_trace: group=8 allocated_bytes=192 count=2
+I (48484) alloc_trace: pc[0]=0x4037a3a1
+I (48488) alloc_trace: pc[1]=0x4037a3c1
+I (48491) alloc_trace: pc[2]=0x40379f3d
+I (48495) alloc_trace: pc[3]=0x403854f5
+I (48498) alloc_trace: group=9 allocated_bytes=116 count=5
+I (48504) alloc_trace: pc[0]=0x4037a3a1
+I (48507) alloc_trace: pc[1]=0x4037a4fe
+I (48511) alloc_trace: pc[2]=0x4037a001
+I (48514) alloc_trace: pc[3]=0x4038c45d
+I (48518) alloc_trace: group=10 allocated_bytes=31 count=2
+I (48523) alloc_trace: pc[0]=0x4037a4a7
+I (48527) alloc_trace: pc[1]=0x4037a001
+I (48530) alloc_trace: pc[2]=0x4038c45d
+I (48534) alloc_trace: pc[3]=0x420b5c5f
+I (48537) alloc_trace: group=11 allocated_bytes=24 count=2
+I (48542) alloc_trace: pc[0]=0x4037a3a1
+I (48546) alloc_trace: pc[1]=0x4037a4b3
+I (48550) alloc_trace: pc[2]=0x4037a001
+I (48553) alloc_trace: pc[3]=0x4038c45d
+I (48557) cloud_sync: Memory before-api internal=10791 largest=7680 psram=1807092 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (49923) shiyu_ui: Memory menu-detail-open: internal=10443 largest=7680 psram=1776044 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (51519) cloud_sync: Memory after-api internal=10907 largest=7680 psram=1812336 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (51521) cloud_sync: Memory before-menu-detail internal=10907 largest=7680 psram=1812336 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (51535) cloud_sync: Memory before-api internal=10699 largest=7680 psram=1785156 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (54287) cloud_sync: Memory after-api internal=11503 largest=7680 psram=1811004 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (54347) shiyu_ui: Memory menu-detail-ready: internal=11315 largest=7680 psram=1802960 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (55029) cloud_sync: Menu detail completed accepted=1 http=200 elapsed_ms=3508
+I (55029) cloud_sync: Memory after-menu-detail internal=13667 largest=7680 psram=1813068 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (55041) alloc_trace: stage=menu-detail-window alloc_records=1033 capacity=2048 dropped=0 allocated_bytes=42851 free_events=897 ungrouped=0 internal_before=10907 internal_after=13667 global_internal_min=3696
+I (55056) alloc_trace: group=0 allocated_bytes=16384 count=4
+I (55061) alloc_trace: pc[0]=0x4037a3a1
+I (55065) alloc_trace: pc[1]=0x4037a3c1
+I (55069) alloc_trace: pc[2]=0x40379f3d
+I (55072) alloc_trace: pc[3]=0x40392a09
+I (55076) alloc_trace: group=1 allocated_bytes=13100 count=618
+I (55081) alloc_trace: pc[0]=0x4037a3a1
+I (55085) alloc_trace: pc[1]=0x4037a3c1
+I (55088) alloc_trace: pc[2]=0x40379f90
+I (55092) alloc_trace: pc[3]=0x4038c44d
+I (55096) alloc_trace: group=2 allocated_bytes=5660 count=31
+I (55101) alloc_trace: pc[0]=0x4037a3a1
+I (55105) alloc_trace: pc[1]=0x4037a3c1
+I (55108) alloc_trace: pc[2]=0x40379f3d
+I (55112) alloc_trace: pc[3]=0x4037e249
+I (55115) alloc_trace: group=3 allocated_bytes=4726 count=199
+I (55121) alloc_trace: pc[0]=0x4037a4a7
+I (55124) alloc_trace: pc[1]=0x4037a001
+I (55128) alloc_trace: pc[2]=0x4038c45d
+I (55131) alloc_trace: pc[3]=0x42043576
+I (55135) alloc_trace: group=4 allocated_bytes=1722 count=110
+I (55140) alloc_trace: pc[0]=0x4037a3a1
+I (55144) alloc_trace: pc[1]=0x4037a3c1
+I (55147) alloc_trace: pc[2]=0x40379f90
+I (55151) alloc_trace: pc[3]=0x4038c481
+I (55155) alloc_trace: group=5 allocated_bytes=352 count=11
+I (55160) alloc_trace: pc[0]=0x4037a3a1
+I (55163) alloc_trace: pc[1]=0x4037a3c1
+I (55167) alloc_trace: pc[2]=0x4037a52f
+I (55170) alloc_trace: pc[3]=0x4037a174
+I (55174) alloc_trace: group=6 allocated_bytes=268 count=44
+I (55179) alloc_trace: pc[0]=0x4037a3a1
+I (55183) alloc_trace: pc[1]=0x4037a3ea
+I (55186) alloc_trace: pc[2]=0x4037a001
+I (55190) alloc_trace: pc[3]=0x4038c45d
+I (55194) alloc_trace: group=7 allocated_bytes=196 count=5
+I (55199) alloc_trace: pc[0]=0x4037a3a1
+I (55202) alloc_trace: pc[1]=0x4037a3c1
+I (55206) alloc_trace: pc[2]=0x40379f90
+I (55209) alloc_trace: pc[3]=0x4038c4bd
+I (55213) alloc_trace: group=8 allocated_bytes=192 count=2
+I (55218) alloc_trace: pc[0]=0x4037a3a1
+I (55222) alloc_trace: pc[1]=0x4037a3c1
+I (55225) alloc_trace: pc[2]=0x40379f3d
+I (55229) alloc_trace: pc[3]=0x403854f5
+I (55232) alloc_trace: group=9 allocated_bytes=140 count=3
+I (55238) alloc_trace: pc[0]=0x4037a3a1
+I (55241) alloc_trace: pc[1]=0x4037a4b3
+I (55245) alloc_trace: pc[2]=0x4037a001
+I (55248) alloc_trace: pc[3]=0x4038c45d
+I (55252) alloc_trace: group=10 allocated_bytes=85 count=4
+I (55257) alloc_trace: pc[0]=0x4037a3a1
+I (55261) alloc_trace: pc[1]=0x4037a4fe
+I (55264) alloc_trace: pc[2]=0x4037a001
+I (55268) alloc_trace: pc[3]=0x4038c45d
+I (55271) alloc_trace: group=11 allocated_bytes=20 count=1
+I (55277) alloc_trace: pc[0]=0x4037a4a7
+I (55280) alloc_trace: pc[1]=0x4037a001
+I (55284) alloc_trace: pc[2]=0x4038c45d
+I (55287) alloc_trace: pc[3]=0x420b5cf7
+I (55291) cloud_sync: State: Photos synced
+I (55295) cloud_sync: Memory before-api internal=12651 largest=7680 psram=1807544 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (58274) cloud_sync: Memory after-api internal=13415 largest=7680 psram=1813292 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (58276) cloud_sync: State: Kitchen bound - syncing
+I (58281) cloud_sync: Memory before-api internal=12587 largest=7680 psram=1743872 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (60737) cloud_sync: Memory after-api internal=13411 largest=7680 psram=1812912 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (60739) cloud_sync: Memory before-api internal=12587 largest=7680 psram=1676064 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (60878) shiyu_ui: Memory MEAL: internal=12375 largest=7680 psram=1649472 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (64118) cloud_sync: Memory after-api internal=13411 largest=7680 psram=1812396 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (64120) cloud_sync: Memory before-api internal=12575 largest=7680 psram=1806796 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (66877) cloud_sync: Memory after-api internal=12823 largest=7680 psram=1812116 psram_largest=1638400 internal_min=3696 psram_min=1637700
+I (66878) cloud_sync: State: Photos synced

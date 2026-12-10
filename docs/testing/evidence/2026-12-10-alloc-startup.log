@@ -1,0 +1,147 @@
+I (1853) shiyu_idf: Memory after-lvgl: internal=56283 largest=31744 psram=3132524
+I (1876) alloc_trace: PSRAM records=2048 bytes=42496; task-context INTERNAL only; ISR excluded
+I (1876) shiyu_idf: Memory before-wifi-manager-init: internal=55831 largest=31744 psram=3090020
+I (1883) wifi_manager: Memory before-wifi-init: internal=46803 largest=31744 psram=3089040
+I (1985) wifi_manager: Memory after-wifi-init: internal=27331 largest=18432 psram=3080976
+I (2034) wifi_manager: Memory station-started: internal=25343 largest=17408 psram=3073268
+I (2035) shiyu_idf: Memory after-wifi-manager-init: internal=25227 largest=17408 psram=3073268
+I (2045) alloc_trace: stage=wifi-init-window alloc_records=135 capacity=2048 dropped=0 allocated_bytes=31080 free_events=17 ungrouped=0 internal_before=55831 internal_after=25415 global_internal_min=7796
+I (2063) alloc_trace: group=0 allocated_bytes=17400 count=25
+I (2068) alloc_trace: pc[0]=0x4037a3a1
+I (2071) alloc_trace: pc[1]=0x4037a3c1
+I (2075) alloc_trace: pc[2]=0x40379f3d
+I (2078) alloc_trace: pc[3]=0x403854f5
+I (2082) alloc_trace: group=1 allocated_bytes=9152 count=9
+I (2087) alloc_trace: pc[0]=0x4037a3a1
+I (2090) alloc_trace: pc[1]=0x4037a3c1
+I (2094) alloc_trace: pc[2]=0x40379f3d
+I (2097) alloc_trace: pc[3]=0x4037e249
+I (2101) alloc_trace: group=2 allocated_bytes=3440 count=25
+I (2106) alloc_trace: pc[0]=0x4037a3a1
+I (2110) alloc_trace: pc[1]=0x4037a3c1
+I (2113) alloc_trace: pc[2]=0x4037a52f
+I (2117) alloc_trace: pc[3]=0x4037a174
+I (2120) alloc_trace: group=3 allocated_bytes=644 count=49
+I (2125) alloc_trace: pc[0]=0x4037a3a1
+I (2129) alloc_trace: pc[1]=0x4037a3c1
+I (2132) alloc_trace: pc[2]=0x40379f90
+I (2136) alloc_trace: pc[3]=0x4038c481
+I (2139) alloc_trace: group=4 allocated_bytes=312 count=20
+I (2144) alloc_trace: pc[0]=0x4037a3a1
+I (2148) alloc_trace: pc[1]=0x4037a3c1
+I (2151) alloc_trace: pc[2]=0x40379f90
+I (2155) alloc_trace: pc[3]=0x4038c44d
+I (2158) alloc_trace: group=5 allocated_bytes=84 count=1
+I (2163) alloc_trace: pc[0]=0x4037a3a1
+I (2167) alloc_trace: pc[1]=0x4037a3c1
+I (2170) alloc_trace: pc[2]=0x40379f3d
+I (2174) alloc_trace: pc[3]=0x420fa993
+I (2177) alloc_trace: group=6 allocated_bytes=32 count=4
+I (2182) alloc_trace: pc[0]=0x4037a3a1
+I (2186) alloc_trace: pc[1]=0x4037a3c1
+I (2189) alloc_trace: pc[2]=0x40379f90
+I (2193) alloc_trace: pc[3]=0x4038c4bd
+I (2196) alloc_trace: group=7 allocated_bytes=8 count=1
+I (2201) alloc_trace: pc[0]=0x4037a3a1
+I (2205) alloc_trace: pc[1]=0x4037a3c1
+I (2208) alloc_trace: pc[2]=0x40379f3d
+I (2211) alloc_trace: pc[3]=0x42109d35
+I (2215) alloc_trace: group=8 allocated_bytes=8 count=1
+I (2220) alloc_trace: pc[0]=0x4037a3a1
+I (2223) alloc_trace: pc[1]=0x4037a3c1
+I (2227) alloc_trace: pc[2]=0x40379f3d
+I (2230) alloc_trace: pc[3]=0x42134493
+I (2286) shiyu_ui: Memory active-screen-loaded: internal=15091 largest=7680 psram=3060112 psram_largest=3014656 internal_min=7796 psram_min=3060112
+I (2291) shiyu_ui: Memory resident-ui-created: internal=15091 largest=7680 psram=3060112 psram_largest=3014656 internal_min=7796 psram_min=3060112
+I (2458) shiyu_idf: Memory after-resident-ui: internal=15183 largest=7680 psram=1826240
+I (2463) alloc_trace: stage=resident-ui-window alloc_records=898 capacity=2048 dropped=0 allocated_bytes=122992 free_events=146 ungrouped=0 internal_before=25415 internal_after=15215 global_internal_min=5740
+I (2479) alloc_trace: group=0 allocated_bytes=94208 count=23
+I (2479) alloc_trace: pc[0]=0x4037a3a1
+I (2485) alloc_trace: pc[1]=0x4037a3c1
+I (2486) alloc_trace: pc[2]=0x40379f3d
+I (2489) alloc_trace: pc[3]=0x40392a09
+I (2493) alloc_trace: group=1 allocated_bytes=11681 count=438
+I (2509) alloc_trace: pc[0]=0x4037a4a7
+I (2509) alloc_trace: pc[1]=0x4037a001
+I (2509) alloc_trace: pc[2]=0x4038c45d
+I (2510) alloc_trace: pc[3]=0x42043576
+I (2515) alloc_trace: group=2 allocated_bytes=6331 count=285
+I (2519) alloc_trace: pc[0]=0x4037a3a1
+I (2522) alloc_trace: pc[1]=0x4037a3c1
+I (2525) alloc_trace: pc[2]=0x40379f90
+I (2529) alloc_trace: pc[3]=0x4038c44d
+I (2533) alloc_trace: group=3 allocated_bytes=5312 count=7
+I (2538) alloc_trace: pc[0]=0x4037a3a1
+I (2541) alloc_trace: pc[1]=0x4037a3c1
+I (2545) alloc_trace: pc[2]=0x4037a52f
+I (2548) alloc_trace: pc[3]=0x4037a115
+I (2552) alloc_trace: group=4 allocated_bytes=3584 count=3
+I (2557) alloc_trace: pc[0]=0x4037a3a1
+I (2560) alloc_trace: pc[1]=0x4037a1c6
+I (2564) alloc_trace: pc[2]=0x42004271
+I (2567) alloc_trace: pc[3]=0x4201edae
+I (2571) alloc_trace: group=5 allocated_bytes=800 count=131
+I (2576) alloc_trace: pc[0]=0x4037a3a1
+I (2579) alloc_trace: pc[1]=0x4037a3ea
+I (2583) alloc_trace: pc[2]=0x4037a001
+I (2586) alloc_trace: pc[3]=0x4038c45d
+I (2590) alloc_trace: group=6 allocated_bytes=592 count=4
+I (2595) alloc_trace: pc[0]=0x4037a3a1
+I (2598) alloc_trace: pc[1]=0x4037a3c1
+I (2602) alloc_trace: pc[2]=0x40379f3d
+I (2605) alloc_trace: pc[3]=0x403854f5
+I (2609) alloc_trace: group=7 allocated_bytes=360 count=2
+I (2614) alloc_trace: pc[0]=0x4037a3a1
+I (2617) alloc_trace: pc[1]=0x4037a3c1
+I (2621) alloc_trace: pc[2]=0x40379f3d
+I (2624) alloc_trace: pc[3]=0x4037e249
+I (2628) alloc_trace: group=8 allocated_bytes=112 count=4
+I (2633) alloc_trace: pc[0]=0x4037a3a1
+I (2636) alloc_trace: pc[1]=0x4037a4fe
+I (2640) alloc_trace: pc[2]=0x4037a001
+I (2696) alloc_trace: pc[3]=0x4038c45d
+I (2699) alloc_trace: group=9 allocated_bytes=12 count=1
+I (2708) alloc_trace: pc[0]=0x4037a3a1
+I (2711) alloc_trace: pc[1]=0x4037a4b3
+I (2715) alloc_trace: pc[2]=0x4037a001
+I (2718) alloc_trace: pc[3]=0x4038c45d
+I (4211) wifi_manager: Memory station-online: internal=19315 largest=7680 psram=1818436
+I (17722) cloud_sync: State: Waiting for secure clock
+I (30788) shiyu_ui: Memory HOME: internal=19063 largest=7680 psram=1818228 psram_largest=1802240 internal_min=5740 psram_min=1747200
+I (32722) cloud_sync: Memory before-api internal=18075 largest=7680 psram=1811924 psram_largest=1802240 internal_min=5740 psram_min=1747200
+I (36091) cloud_sync: Memory after-api internal=18527 largest=7680 psram=1817708 psram_largest=1769472 internal_min=5740 psram_min=1747136
+I (36093) cloud_sync: Memory before-api internal=17731 largest=7680 psram=1811604 psram_largest=1802240 internal_min=5740 psram_min=1747136
+I (38839) cloud_sync: Memory after-api internal=18535 largest=7680 psram=1817488 psram_largest=1769472 internal_min=5740 psram_min=1747136
+I (38841) cloud_sync: State: Kitchen bound - syncing
+I (38846) cloud_sync: Memory before-api internal=17551 largest=7680 psram=1748032 psram_largest=1736704 internal_min=5740 psram_min=1747136
+I (42343) cloud_sync: Memory after-api internal=18531 largest=7680 psram=1817108 psram_largest=1802240 internal_min=5740 psram_min=1710144
+I (42345) cloud_sync: Memory before-api internal=17747 largest=7680 psram=1680236 psram_largest=1671168 internal_min=5740 psram_min=1680172
+I (44985) cloud_sync: Memory after-api internal=18727 largest=7680 psram=1816628 psram_largest=1638400 internal_min=5740 psram_min=1643532
+I (44987) cloud_sync: Memory before-api internal=17727 largest=7680 psram=1810968 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (48058) cloud_sync: Memory after-api internal=17947 largest=7680 psram=1816340 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (48060) cloud_sync: State: Photos synced
+I (60788) shiyu_ui: Memory HOME: internal=18771 largest=7680 psram=1817168 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (62288) shiyu_ui: Memory before-ambient-load: internal=18771 largest=7680 psram=1817168 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (62293) shiyu_ui: Memory after-ambient-load: internal=18763 largest=7680 psram=1817168 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (63064) cloud_sync: Memory before-api internal=17775 largest=7680 psram=1810864 psram_largest=1802240 internal_min=5740 psram_min=1643532
+I (66181) cloud_sync: Memory after-api internal=18327 largest=7680 psram=1816624 psram_largest=1769472 internal_min=5740 psram_min=1643532
+I (66183) cloud_sync: State: Kitchen bound - syncing
+I (66188) cloud_sync: Memory before-api internal=17735 largest=7680 psram=1747184 psram_largest=1736704 internal_min=5740 psram_min=1643532
+I (69563) cloud_sync: Memory after-api internal=18719 largest=7680 psram=1816256 psram_largest=1703936 internal_min=5740 psram_min=1643532
+I (69565) cloud_sync: Memory before-api internal=17731 largest=7680 psram=1679388 psram_largest=1671168 internal_min=5740 psram_min=1643532
+I (72327) cloud_sync: Memory after-api internal=18535 largest=7680 psram=1815768 psram_largest=1638400 internal_min=5740 psram_min=1642704
+I (72329) cloud_sync: Memory before-api internal=17731 largest=7680 psram=1810120 psram_largest=1802240 internal_min=5740 psram_min=1642704
+I (75091) cloud_sync: Memory after-api internal=17935 largest=7680 psram=1815488 psram_largest=1769472 internal_min=5740 psram_min=1642704
+I (75092) cloud_sync: State: Photos synced
+I (90096) cloud_sync: Memory before-api internal=17775 largest=7680 psram=1810016 psram_largest=1802240 internal_min=5740 psram_min=1642704
+I (90788) shiyu_ui: Memory periodic-ambient: internal=17515 largest=7680 psram=1776988 psram_largest=1769472 internal_min=5740 psram_min=1642704
+I (93833) cloud_sync: Memory after-api internal=18523 largest=7680 psram=1815776 psram_largest=1769472 internal_min=5740 psram_min=1642704
+I (93834) cloud_sync: State: Kitchen bound - syncing
+I (93839) cloud_sync: Memory before-api internal=17735 largest=7680 psram=1746336 psram_largest=1736704 internal_min=5740 psram_min=1642704
+I (96595) cloud_sync: Memory after-api internal=18535 largest=7680 psram=1815404 psram_largest=1703936 internal_min=5740 psram_min=1642704
+I (96597) cloud_sync: Memory before-api internal=17555 largest=7680 psram=1678540 psram_largest=1671168 internal_min=5740 psram_min=1642704
+I (99463) cloud_sync: Memory after-api internal=18523 largest=7680 psram=1814888 psram_largest=1638400 internal_min=5740 psram_min=1640656
+I (99465) cloud_sync: Memory before-api internal=17715 largest=7680 psram=1809272 psram_largest=1802240 internal_min=5740 psram_min=1640656
+I (102840) cloud_sync: Memory after-api internal=18539 largest=7680 psram=1814604 psram_largest=1769472 internal_min=5740 psram_min=1640656
+I (102842) cloud_sync: State: Photos synced
+I (117846) cloud_sync: Memory before-api internal=17775 largest=7680 psram=1809168 psram_largest=1802240 internal_min=5740 psram_min=1640656
