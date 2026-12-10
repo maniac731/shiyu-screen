@@ -33,3 +33,21 @@ UI每30秒、详情打开/成功/超时/分配失败、API/详情请求前后记
 3. 解绑/禁用时隐藏缓存且能按原流程区分状态；不额外扩大权限。
 4. 首页、轮播、详情场景采集内存，确认无持续下降；显示无黑条/微抖动/重启。
 5. 回退为上版字库修复固件（bin SHA256 936be8fff3ee5cc19e06b16226b5acb285aa2ac4c2bba5f6712554ae7a66a8fa）。本轮无数据格式或分区迁移。
+
+## 本次UART1烧录
+
+用户已明确授权烧录并要求尝试UART1。CH343串口 `/dev/cu.usbmodem5C931633361` 本次成功识别同一ESP32-S3、8MB PSRAM与16MB Flash；只写应用0x10000。烧录调用的输出被会话中断，随后执行独立verify_flash只读校验：2722736字节digest matched，verify OK，自动复位。故本次flashed已确认，UART1并非不可用；此前失败的具体原因仍未定位，不认定硬件口或线材损坏。
+
+device-tested/accepted：加载行为与显示仍等用户确认；内存正在采集，不以串口识别和写入校验代替验收。
+
+### 首段运行采样（35秒，UART1）
+
+只保存内存统计，不保存原始串口内容。13条内存记录；捕获0条panic标记，不能替代耐久验证。
+
+- after-lvgl：internal 56835，largest31744，PSRAM3132988字节。
+- station-started：internal25887，largest17408，PSRAM3116220。
+- after-resident-ui：internal15803，largest7680，PSRAM1869756。
+- menu-detail-open：internal12779，largest7680，PSRAM1858236，PSRAM largest1835008，internal_min6592，PSRAM_min1790152。
+- MEAL（约启动31秒）：internal12899，largest7680，PSRAM1858228；min同上。
+
+结论范围：PSRAM约余1.77MiB，但内部堆当前约12.6KiB、最低约6.4KiB、最大连续块7.5KiB，余量偏紧。该段未捕获完整成功TLS详情请求的前后样本，不能把最低值当全场景峰值，不认定可任意增加功能。联网详情成功、20秒提示、照片轮播与反复开关仍待继续验证和用户反馈。
